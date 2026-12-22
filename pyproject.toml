@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quick-scripts"
+version = "0.1.0"
+description = "Extensible Python helper CLI toolkit with FTPS diagnostics and JSON processors."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+qs = "quick_scripts.cli:main"
+quick-scripts = "quick_scripts.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quick_scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

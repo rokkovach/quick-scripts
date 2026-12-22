@@ -1,0 +1,11 @@
+{
+  "name": "quick-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests-js/*.test.mjs",
+    "package": "python3 scripts/package_extension.py",
+    "test:chrome": "node scripts/test-chrome.cjs"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Quick Scripts</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 18V6a2 2 0 0 1 2-2h5l3 3h7a2 2 0 0 1 2 2v2M2 18l3-7h17l-3 9H4a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6m-6 4h4"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/><rect x="4" y="10" width="16" height="11" rx="3"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/><rect x="8" y="8" width="13" height="13" rx="2"/></symbol>
+    <symbol id="braces" viewBox="0 0 24 24"><path d="M9 3H8a2 2 0 0 0-2 2v4l-3 3 3 3v4a2 2 0 0 0 2 2h1m6-18h1a2 2 0 0 1 2 2v4l3 3-3 3v4a2 2 0 0 1-2 2h-1"/></symbol>
+  </svg>
+  <header>
+    <img src="icons/48.png" width="28" height="28" alt="">
+    <h1>Quick Scripts</h1>
+    <button id="history"><svg><use href="#clock"/></svg>History</button>
+    <span class="divider"></span>
+    <button id="settings" title="Settings and updates" aria-label="Settings and updates"><svg><use href="#sliders"/></svg></button>
+  </header>
+  <main>
+    <nav aria-label="JSON tool">
+      <button data-tool="format" aria-pressed="true">Format</button>
+      <button data-tool="minify">Minify</button>
+      <button data-tool="csv">JSON to CSV</button>
+      <button data-tool="anonymize" title="Mask values">Mask</button>
+      <button id="more" popovertarget="extras"><span>More</span><svg><use href="#down"/></svg></button>
+    </nav>
+    <div id="extras" popover>
+      <button data-tool="names">Collect names</button>
+      <button data-tool="user-fields">User fields</button>
+      <button data-tool="user-roles-csv">User roles CSV</button>
+    </div>
+    <div id="mask-tools" hidden>
+      <span>Keys and dates stay visible. Review before sharing.</span>
+      <label>Seed <input type="text" id="seed" placeholder="Random" maxlength="64" autocomplete="off"></label>
+    </div>
+    <section id="source">
+      <div class="bar">
+        <h2><label for="input">Input</label></h2>
+        <span class="meta" id="input-size"></span>
+        <button id="example">Example</button>
+        <button id="open"><svg><use href="#folder"/></svg>Open</button>
+        <input id="file" type="file" accept=".json,application/json,text/plain" hidden>
+        <button id="paste" title="Read clipboard text"><svg><use href="#clipboard"/></svg>Paste</button>
+        <button id="clear" hidden title="Clear input and output" aria-label="Clear input and output"><svg><use href="#x"/></svg></button>
+      </div>
+      <textarea id="input" placeholder="Paste JSON here or drop a .json file" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+    </section>
+    <section id="result">
+      <div class="bar">
+        <h2>Output</h2>
+        <span id="format" class="tag">JSON</span>
+        <span class="meta" id="metrics" role="status"></span>
+      </div>
+      <div id="placeholder"><svg><use href="#braces"/></svg><span>Formatted JSON will appear here</span></div>
+      <pre id="output" tabindex="0" aria-label="Output preview" hidden></pre>
+    </section>
+    <footer>
+      <span id="private"><svg><use href="#lock"/></svg>Processed locally</span>
+      <button id="download" disabled><svg><use href="#save"/></svg>Download</button>
+      <button id="copy-result" class="primary" disabled><svg><use href="#copy"/></svg><span>Copy result</span><kbd id="shortcut">⌘ ↵</kbd></button>
+    </footer>
+  </main>
+  <dialog id="history-panel" aria-labelledby="history-title">
+    <div class="bar"><h2 id="history-title">Clipboard history</h2>
+      <button id="clear-history">Clear all</button>
+      <button data-close aria-label="Close history"><svg><use href="#x"/></svg></button>
+    </div>
+    <p id="history-note"></p>
+    <div id="clips"></div>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="prefs-title">
+    <div class="bar"><h2 id="prefs-title">Settings</h2><button data-close aria-label="Close settings"><svg><use href="#x"/></svg></button></div>
+    <label class="setting">Remember recent clips<input id="remember" type="checkbox" role="switch"></label>
+    <p>Keep up to 8 JSON pastes and copied results, each up to 64 KiB, in memory for this Chrome session. Turning this off clears them.</p>
+    <label class="setting">Paste JSON on open<input id="auto-paste" type="checkbox" role="switch"></label>
+    <p>Read the current clipboard once when you open Quick Scripts. Only JSON objects and arrays appear. No background monitoring.</p>
+    <button id="revoke" hidden>Remove clipboard access</button>
+    <hr>
+    <div class="setting">Updates <span class="meta" id="version"></span></div>
+    <p id="update-status" role="status"></p>
+    <label class="setting" id="auto-label" hidden>Auto-update when Chrome starts<input id="auto-update" type="checkbox" role="switch"></label>
+    <p id="auto-note" hidden>Check GitHub at most once a day on startup and install new releases automatically.</p>
+    <div class="actions">
+      <button id="update" class="primary" hidden>Check for updates</button>
+      <a id="instructions" href="https://github.com/rokkovach/quick-scripts#install-on-macos" rel="noopener noreferrer" target="_blank" hidden>Set up Mac updates</a>
+      <a id="releases" href="https://github.com/rokkovach/quick-scripts/releases/latest" rel="noopener noreferrer" target="_blank">Releases ↗</a>
+    </div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
