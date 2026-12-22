@@ -23,11 +23,10 @@
     <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 4l6 6m-6 0h6V4m10 16-6-6m0 6v-6h6"/></symbol>
     <symbol id="table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></symbol>
     <symbol id="mask" viewBox="0 0 24 24"><path d="m3 3 18 18M9 5.5Q10.5 5 12 5c5.5 0 9 5.5 10 7a21 21 0 0 1-3 4M6 7a19 19 0 0 0-4 5c1 1.5 4.5 7 10 7q3 0 5-1.6M10 10a3 3 0 0 0 4 4"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
   </svg>
   <header>
     <img src="icons/128.png" width="26" height="26" alt="">
-    <h1>Quick Scripts</h1>
+    <h1>Quick <span>Scripts</span></h1>
     <button id="history"><svg><use href="#clock"/></svg>History</button>
     <span class="divider"></span>
     <button id="layout" title="Layout and indentation" aria-label="Layout and indentation" popovertarget="layout-panel"><svg><use href="#layout-icon"/></svg></button>
@@ -61,24 +60,82 @@
           <button id="clear" hidden title="Clear input and output" aria-label="Clear input and output"><svg><use href="#x"/></svg></button>
         </div>
         <textarea id="input" aria-label="JSON input" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
+        <!-- Fixed glyphs, independent of clipboard data. Only the two groups move. -->
+        <svg id="rain" class="empty-only" viewBox="0 0 480 270" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="trail" x2="0" y2="1">
+              <stop stop-color="#02903f" stop-opacity=".16"/>
+              <stop offset=".54" stop-color="#09e251" stop-opacity=".67"/>
+              <stop offset=".90" stop-color="#26ff6b"/>
+              <stop offset="1" stop-color="#edfff3"/>
+            </linearGradient>
+          </defs>
+          <g class="back" fill="url(#trail)">
+            <text x="12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12" y="-70" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ｼ8ｴ1ﾗ2ﾃ4ﾏ90｢ﾂΓｶﾊｷ3ﾖ</text>
+            <text x="24 24 24 24 24 24 24 24 24 24 24 24" y="135" dy="0 12 12 12 12 12 12 12 12 12 12 12">ｷｶﾀ20ﾎ1ﾜﾅ1ｸｻ</text>
+            <text x="48 48 48 48 48 48 48 48 48 48 48 48" y="-38" dy="0 12 12 12 12 12 12 12 12 12 12 12">ﾇ7ｿｲ8ﾓ9ｳ1ｵT2</text>
+            <text x="59 59 59 59 59 59 59 59 59 59 59 59 59 59 59 59 59 59 59" y="109" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ﾂ2ｸﾚ5ﾜ1ﾈ｢3ﾗ70ｴ0ﾀﾘﾊｽ</text>
+            <text x="86 86 86 86 86 86 86 86 86 86 86 86 86 86 86 86 86" y="11" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">1ﾆﾔ9ﾒﾍ3ﾘ08ｻﾌﾓ45ﾕｦ</text>
+            <text x="110 110 110 110 110 110 110 110 110 110 110 110 110 110 110" y="-67" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ｼﾊｻ1ｷｹ4ﾗV5ｿ2ｴｸ8</text>
+            <text x="124 124 124 124 124 124 124 124 124 124 124 124 124" y="134" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">ﾀｷ4ﾆ3ｽ8ﾗ10ﾊﾈﾘ</text>
+            <text x="152 152 152 152 152 152 152 152 152 152 152 152 152 152 152 152" y="-18" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ｷ7ﾀ2ﾎｽB00ｸﾘ06ﾗｳﾇ</text>
+            <text x="181 181 181 181 181 181 181 181 181 181 181 181" y="-71" dy="0 12 12 12 12 12 12 12 12 12 12 12">8ﾎ2ﾌ1ﾅﾂ4ﾆﾇ0ｶ</text>
+            <text x="205 205 205 205 205 205 205 205 205 205 205 205 205" y="-15" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">ｸ2ｲ3ﾐｽ8ﾗ5ﾎ1ｹﾊ</text>
+            <text x="236 236 236 236 236 236 236 236 236 236 236" y="-31" dy="0 12 12 12 12 12 12 12 12 12 12">ﾀﾖ8ｼｸﾆ4ﾕﾔ1ｴ</text>
+            <text x="265 265 265 265 265 265 265 265 265 265" y="-60" dy="0 12 12 12 12 12 12 12 12 12">0ﾓﾕ2ﾆﾀｽ8ﾘ1</text>
+            <text x="304 304 304 304 304 304 304 304 304 304 304 304 304 304" y="-29" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12">ﾚ9ﾇ1ﾀﾘｦﾊﾓ2ｹﾎ4ﾀ</text>
+            <text x="337 337 337 337 337 337 337 337 337 337" y="-48" dy="0 12 12 12 12 12 12 12 12 12">ﾐ4ｱﾋｳ7ｲ0ﾅ2</text>
+            <text x="350 350 350 350 350 350 350 350 350 350 350 350 350 350 350 350 350" y="59" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">47ﾔ6ﾈｦｳT8ﾘ0ﾌ2ﾊﾋｸﾉ</text>
+            <text x="380 380 380 380 380 380 380 380 380 380 380 380 380 380" y="-24" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12">2ﾊｦ5ﾇｲ1ﾎﾅｹ4ﾘｦ6</text>
+            <text x="405 405 405 405 405 405 405 405 405 405 405 405 405 405 405 405 405 405" y="100" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ｽｶ5ﾅ1ｷ2ﾈﾄﾋ3ﾘ9ｼ1ｴｶﾎ</text>
+            <text x="419 419 419 419 419 419 419 419 419 419 419 419 419" y="-37" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">0ﾏﾇA4ｼﾔﾗｳﾈ39ﾂ</text>
+            <text x="442 442 442 442 442 442 442 442 442 442 442 442 442 442 442 442 442" y="56" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ﾀﾄ2ﾗｸｺ0ｻﾋﾈ3ﾜ5ﾓｱ2ｦ</text>
+            <text x="467 467 467 467 467 467 467 467 467 467 467 467 467" y="-20" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">｣ﾐ5ｲﾈﾘ9ﾂﾕ40ﾀﾆ</text>
+          </g>
+          <g class="front" fill="url(#trail)">
+            <text x="11 11 11 11 11 11 11 11 11 11 11 11" y="189" dy="0 12 12 12 12 12 12 12 12 12 12 12">ｳ0ﾊﾋｦﾅｹ3ﾏｲ1ﾘ</text>
+            <text x="26 26 26 26 26 26 26 26 26 26 26" y="-42" dy="0 12 12 12 12 12 12 12 12 12 12">ﾐｸ5ﾊﾘ9ﾄ1ﾏｳ3</text>
+            <text x="38 38 38 38 38 38 38 38 38 38 38 38 38 38 38 38" y="41" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ﾈﾗｷ7ﾜｳﾘ2ﾎｳ8ｶﾏｿ1ﾃ</text>
+            <text x="63 63 63 63 63 63 63 63 63 63 63 63 63" y="-1" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">ﾗ8ｸ9ﾅﾘ2ｷ0ｹﾇﾀ6</text>
+            <text x="74 74 74 74 74 74 74 74 74 74 74 74" y="121" dy="0 12 12 12 12 12 12 12 12 12 12 12">ﾎﾏ2ﾚｸｼ8ｲ1ﾘ0ｹ</text>
+            <text x="92 92 92 92 92 92 92 92 92 92 92" y="-63" dy="0 12 12 12 12 12 12 12 12 12 12">ﾘｹ8ｸﾇ4ﾍﾆｦ9ｱ</text>
+            <text x="102 102 102 102 102 102 102 102 102 102" y="194" dy="0 12 12 12 12 12 12 12 12 12">7ﾅｼ1ﾄｦﾜﾔ0ﾋ</text>
+            <text x="135 135 135 135 135 135 135 135 135 135 135" y="-31" dy="0 12 12 12 12 12 12 12 12 12 12">ﾇｳ5ﾜ2ﾊｻ1ｸﾚﾀ</text>
+            <text x="165 165 165 165 165 165 165" y="-38" dy="0 12 12 12 12 12 12">ｼ4ﾖﾃﾕ1ﾈ</text>
+            <text x="194 194 194 194 194 194 194 194 194 194 194" y="-44" dy="0 12 12 12 12 12 12 12 12 12 12">ﾎ6ｷﾔﾒ1ﾃｵｱ3ｺ</text>
+            <text x="286 286 286 286 286 286 286 286 286" y="-39" dy="0 12 12 12 12 12 12 12 12">ﾌｹ3ｱ1ﾗﾚ4ﾘ</text>
+            <text x="321 321 321 321 321 321 321 321 321 321 321" y="-33" dy="0 12 12 12 12 12 12 12 12 12 12">ｸ0ﾜﾚﾎ8ﾅﾘ2ﾕｲ</text>
+            <text x="365 365 365 365 365 365 365 365 365 365 365" y="-9" dy="0 12 12 12 12 12 12 12 12 12 12">ﾈ5ﾀﾕｶ8ﾇ1ｽﾜｴ</text>
+            <text x="374 374 374 374 374 374 374 374 374 374 374" y="175" dy="0 12 12 12 12 12 12 12 12 12 12">ﾗﾎ1ﾊｦ8ﾋﾔﾇ4ｿ</text>
+            <text x="393 393 393 393 393 393 393 393 393 393 393 393 393 393 393 393" y="0" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ﾀﾂ9ｽ5ﾘｸｴﾈ0ﾚｦﾏ3ｲﾋ</text>
+            <text x="408 408 408 408 408 408 408 408 408 408" y="-39" dy="0 12 12 12 12 12 12 12 12 12">ｻﾀｸ3ﾎﾌ1ﾘ8ｽ</text>
+            <text x="427 427 427 427 427 427 427 427 427 427 427 427 427 427 427" y="97" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12 12">ｿ9ﾋｳ8ﾗ4ﾎﾚ0ﾏｱ7ｷﾀ</text>
+            <text x="449 449 449 449 449 449 449 449 449 449 449 449 449 449" y="-6" dy="0 12 12 12 12 12 12 12 12 12 12 12 12 12">ｸﾕ3ｷｿﾘｶ2ﾉｻ8ﾀ0ｦ</text>
+            <text x="466 466 466 466 466 466 466 466 466 466 466 466 466" y="151" dy="0 12 12 12 12 12 12 12 12 12 12 12 12">ﾀ8ﾈﾏﾜﾍ1ﾋ6ｸﾔ2ﾐ</text>
+          </g>
+        </svg>
         <div id="welcome" class="empty-only">
-          <svg viewBox="0 0 128 78" aria-hidden="true">
+          <svg id="terminal" viewBox="0 0 104 76" aria-hidden="true">
             <defs>
-              <linearGradient id="paper" x2="0.35" y2="1"><stop stop-color="#323d35"/><stop offset="1" stop-color="#171e21"/></linearGradient>
-              <linearGradient id="edge" x2=".3" y2="1"><stop stop-color="#b9d694"/><stop offset="1" stop-color="#536151"/></linearGradient>
+              <linearGradient id="case" x2=".25" y2="1">
+                <stop stop-color="#185433"/><stop offset="1" stop-color="#082715"/>
+              </linearGradient>
+              <pattern id="scan" patternUnits="userSpaceOnUse" width="1" height="3">
+                <path d="M0 .5H1" stroke="#77ffa7" stroke-opacity=".14"/>
+              </pattern>
             </defs>
-            <g stroke-width="1.2">
-              <g transform="rotate(-14 57 40)">
-                <rect x="32" y="12" width="43" height="54" rx="8" fill="#222b28" stroke="#64745e"/>
-                <path d="M41 24h15M41 31h11M41 38h10M41 45h18M41 52h15" stroke="#60725c"/>
-              </g>
-              <g transform="rotate(8 71 40)">
-                <path d="M55 10h20l17 16v34a8 8 0 0 1-8 8H55a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8Z" fill="url(#paper)" stroke="url(#edge)"/>
-                <path d="M75 10v10a6 6 0 0 0 6 6h11" stroke="#a1b58c" fill="#46563e"/>
-                <use href="#braces" x="55" y="29" width="29" height="29" stroke="#c3fc80" stroke-width="2.1"/>
-              </g>
-              <path d="M17 17v8m-4-4h8m90 27v10m-5-5h10M29 61h5m-2.5-2.5v5" stroke="#abe771"/>
-              <circle cx="102" cy="13" r="1" stroke="#9fb4a3"/><circle cx="15" cy="44" r="1" stroke="#6b8c6b"/>
+            <g stroke-width="1.5" stroke-linejoin="miter">
+              <path d="M23 6h58l4 4v45l-4 4H23l-4-4V10Z" fill="url(#case)" stroke="#54f295"/>
+              <path d="M26 13h52v35H26Z" fill="#02170c" stroke="#2ea45c"/>
+              <path d="M26 13h52v35H26Z" fill="url(#scan)" stroke="none"/>
+              <path d="M26 53h9m3 0h3m28 0h3" stroke="#5ba578"/>
+              <path d="M76 53h2" stroke="#bcffd5" stroke-width="2.5"/>
+              <path d="M33 59v5h38v-5M23 64h58l3 5H20Z" fill="#0b381f" stroke="#47cd7a"/>
+              <path d="M11 70h82" stroke="#28b05b" stroke-opacity=".6"/>
+            </g>
+            <g stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter">
+              <path d="M44 21h-3l-2 2v5l-3 3 3 3v5l2 2h3m16-20h3l2 2v5l3 3-3 3v5l-2 2h-3" stroke="#94ffb5"/>
+              <path d="M49 38h6" stroke="#36ff71"/>
             </g>
           </svg>
           <strong>Drop a JSON file here</strong>
@@ -120,7 +177,7 @@
         <label><input type="radio" name="indent" value="tab">Tabs</label>
       </div>
     </fieldset>
-    <p>Drag the divider between editors to resize them.</p>
+    <p>Drag the divider to resize the editors.</p>
   </div>
   <dialog id="history-panel" aria-labelledby="history-title">
     <div class="bar"><h2 id="history-title">Clipboard history</h2>

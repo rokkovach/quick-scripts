@@ -15,11 +15,11 @@ const OUTPUT_PREVIEW = 24 * 1024;
 const hints = {
   format: "Formatted JSON will appear here",
   minify: "Compact JSON will appear here",
-  csv: "Use an object, an array of objects or a result array",
+  csv: "Use an object or array of objects",
   anonymize: "Masked JSON will appear here",
-  names: "Use an array of objects with name fields",
-  "user-fields": "Use an object with a result array of users",
-  "user-roles-csv": "Use a result array with userRoles groups",
+  names: "Use an array with name fields",
+  "user-fields": "Use a result array of users",
+  "user-roles-csv": "Use a result array with userRoles",
 };
 let mode = "format";
 let source = "";

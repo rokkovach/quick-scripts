@@ -47,9 +47,11 @@ async function exercise(browser) {
   await page.waitForSelector("#input");
   assert.equal(await page.evaluate(() => window.reads), 0);
   assert.equal(page.workers().length, 0);
+  await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 3500 });
   await shot("empty");
   await click("#example");
   await ready();
+  assert.ok(await page.isHidden("#rain"));
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
   await click("#layout");
@@ -72,6 +74,12 @@ async function exercise(browser) {
   await reopen();
   await page.waitForSelector("html[data-density=compact]");
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await shot("compact-start");
+  await click('[data-tool="csv"]');
+  await shot("compact-csv");
+  await click('[data-tool="format"]');
   await click("#example");
   await ready();
   assert.match(await output(), /^\[\n    \{/);
@@ -144,6 +152,7 @@ async function exercise(browser) {
   assert.equal(await page.inputValue("#input"), "");
   await page.fill("#input", "{bad");
   await page.waitForSelector("#output.error");
+  await shot("error");
   assert.ok(await page.isDisabled("#copy-result"));
   await page.fill("#input", '{"x":"<img src=x onerror=alert()>"}');
   await ready();
