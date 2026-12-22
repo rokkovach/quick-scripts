@@ -10,8 +10,8 @@ const extras = el("extras");
 const access = { permissions: ["clipboardRead"] };
 const incognito = chrome.extension.inIncognitoContext;
 const MiB = 1024 ** 2;
-const INPUT_PREVIEW = 128 * 1024;
-const OUTPUT_PREVIEW = 48 * 1024;
+const INPUT_PREVIEW = 32 * 1024;
+const OUTPUT_PREVIEW = 24 * 1024;
 const hints = {
   format: "Formatted JSON will appear here",
   minify: "Compact JSON will appear here",
@@ -25,9 +25,11 @@ let mode = "format";
 let source = "";
 let result = "";
 let filename = "";
-let worker, timer, noticeTimer;
+let worker, timer, idleTimer, noticeTimer;
 let working = false;
 let revision = 0;
+const defaults = { density: "standard", indent: 2, split: 40 };
+let layout = { ...defaults };
 
 function sizeLabel(bytes) {
   if (bytes < 1024) return bytes + " B";
@@ -40,66 +42,91 @@ function notice(message) {
   clearTimeout(noticeTimer);
   box.hidden = false;
   box.textContent = message;
-  noticeTimer = setTimeout(() => { box.hidden = true; }, 2800);
+  noticeTimer = setTimeout(() => { box.hidden = true; }, 2000);
 }
 
 function showText(text, error = false) {
   output.classList.toggle("error", error);
+  output.classList.remove("numbered");
   output.hidden = !text;
   el("placeholder").hidden = !!text;
   output.textContent = text;
   output.scrollTop = 0;
 }
 
-// Color short previews using text nodes only. Never treat pasted content as HTML.
+// Number and highlight small previews with text nodes only. Bound the number
+// of tokens too, since even a short array may hold thousands of tiny values.
 function preview(text) {
-  showText(text.slice(0, OUTPUT_PREVIEW));
-  if (mode.endsWith("csv") || text.length > 12_000) return;
+  const visible = text.slice(0, OUTPUT_PREVIEW);
+  if (mode.endsWith("csv") || text.length > 12_000) return showText(visible);
+  const tokens = /"(?:[^"\\]|\\.)*"|true|false|null|-?[\d.eE+-]+|\n/g;
+  const matches = text.match(tokens);
+  if (!matches || matches.length > 512) return showText(visible);
   const fragment = document.createDocumentFragment();
-  const tokens = /"(?:[^"\\]|\\.)*"|true|false|null|-?[\d.eE+-]+/g;
+  function line() {
+    const marker = document.createElement("span");
+    marker.className = "line";
+    marker.ariaHidden = "true";
+    fragment.append(marker);
+  }
+  line();
   let start = 0;
-  for (const token of text.matchAll(tokens)) {
-    const span = document.createElement("span");
-    span.textContent = token[0];
-    span.className = token[0][0] !== '"' ? "scalar" :
-      text[token.index + token[0].length] === ":" ? "key" : "value";
-    fragment.append(text.slice(start, token.index), span);
-    start = token.index + token[0].length;
+  for (const token of matches) {
+    const pos = text.indexOf(token, start);
+    if (pos > start) fragment.append(text.slice(start, pos));
+    start = pos + token.length;
+    if (token === "\n") {
+      fragment.append("\n");
+      line();
+    } else {
+      const span = document.createElement("span");
+      span.textContent = token;
+      span.className = token[0] !== '"' ? "scalar" : text[start] === ":" ? "key" : "value";
+      fragment.append(span);
+    }
   }
   fragment.append(text.slice(start));
   output.replaceChildren(fragment);
-}
-
-function resetResult() {
-  result = "";
-  copy.disabled = download.disabled = true;
-  el("metrics").textContent = "";
-  showText("");
+  output.className = "numbered";
+  output.hidden = false;
+  output.scrollTop = 0;
+  el("placeholder").hidden = true;
 }
 
 function displayInput(text) {
   source = text;
+  document.body.classList.toggle("empty", !text);
   const limited = text.length > INPUT_PREVIEW;
   input.readOnly = limited;
   const visible = limited ? text.slice(0, INPUT_PREVIEW) : text;
-  if (input.value !== visible) input.value = visible;
+  if (input.value !== visible) {
+    input.value = visible;
+    input.scrollTop = 0;
+  }
   el("clear").hidden = !text;
   el("example").hidden = !!text;
-  el("input-size").textContent = text ? sizeLabel(new Blob([text]).size) + (limited ? " · preview" : "") : "";
+  el("input-size").textContent = "";
+}
+
+function releaseWorker() {
+  clearTimeout(idleTimer);
+  worker?.terminate();
+  worker = null;
+  working = false;
 }
 
 function processText(text, { auto = false, paste = false, delay = 0, name = "" } = {}) {
   const ticket = ++revision;
   clearTimeout(timer);
-  if (working) {
-    worker.terminate();
-    worker = null;
-    working = false;
-  }
-  resetResult();
+  clearTimeout(idleTimer);
+  if (working || !text) releaseWorker();
+  result = "";
+  copy.disabled = download.disabled = true;
+  el("metrics").textContent = "";
+  showText("");
   filename = name;
   if (!auto) displayInput(text);
-  if (!text.trim()) return;
+  if (!text) return;
   el("metrics").textContent = "Processing…";
   timer = setTimeout(() => {
     worker ??= new Worker("worker.js", { type: "module" });
@@ -107,11 +134,16 @@ function processText(text, { auto = false, paste = false, delay = 0, name = "" }
     worker.onmessage = ({ data }) => {
       if (ticket !== revision) return;
       working = false;
-      if (data.skip || (auto && data.error)) {
+      worker.onmessage = worker.onerror = null;
+      // Small, consecutive edits reuse a warm worker. Drop large heaps immediately.
+      if (text.length > 256 * 1024 || data.bytes > MiB || data.skip) releaseWorker();
+      else idleTimer = setTimeout(releaseWorker, 10_000);
+      if (data.skip) {
         el("metrics").textContent = "";
         return;
       }
       if (auto) displayInput(text);
+      el("input-size").textContent = sizeLabel(data.inputBytes) + (input.readOnly ? " · preview" : "");
       if (data.error) {
         el("metrics").textContent = "Check input";
         showText(data.error, true);
@@ -119,22 +151,75 @@ function processText(text, { auto = false, paste = false, delay = 0, name = "" }
       }
       result = data.result;
       preview(result);
-      const clipped = result.length > OUTPUT_PREVIEW;
       const time = data.ms ? data.ms + " ms" : "<1 ms";
+      const clipped = result.length > OUTPUT_PREVIEW;
       el("metrics").textContent = (clipped ? "Preview · " : "") + sizeLabel(data.bytes) + " · " + time;
       copy.disabled = download.disabled = false;
-      if (paste && mode !== "anonymize") rememberClip(text, "Pasted JSON");
+      if (paste && mode !== "anonymize" && el("remember").checked) {
+        rememberClip(text, "Pasted JSON")?.catch(() => notice("Could not save this paste to history."));
+      }
     };
     worker.onerror = () => {
-      working = false;
-      worker?.terminate();
-      worker = null;
+      if (ticket !== revision) return;
+      releaseWorker();
       el("metrics").textContent = "";
       showText("Processing failed. Reopen Quick Scripts and try again.", true);
     };
-    worker.postMessage({ text, mode, seed: el("seed").value, auto });
+    worker.postMessage({ text, mode, seed: el("seed").value, auto, indent: layout.indent });
   }, delay);
 }
+
+const splitter = el("split");
+const workspace = el("workspace");
+function setSplit(percent) {
+  layout.split = Math.max(30, Math.min(68, Math.round(percent)));
+  workspace.style.setProperty("--split", layout.split + "%");
+  splitter.setAttribute("aria-valuenow", layout.split);
+}
+
+function updateLayout(next, save = true) {
+  const changeIndent = layout.indent !== next.indent;
+  layout = { ...next };
+  document.documentElement.dataset.density = layout.density;
+  setSplit(layout.split);
+  for (const option of document.querySelectorAll(".options input")) {
+    const selection = layout[option.name];
+    option.checked = option.value === (selection === "\t" ? "tab" : String(selection));
+  }
+  if (save) chrome.storage.local.set({ layout });
+  if (changeIndent && source && mode !== "minify" && !mode.endsWith("csv")) {
+    processText(source, { name: filename });
+  }
+}
+
+el("layout-panel").onchange = ({ target }) => {
+  const value = target.name === "density" ? target.value :
+    target.value === "tab" ? "\t" : Number(target.value);
+  updateLayout({ ...layout, [target.name]: value });
+};
+el("reset-layout").onclick = () => updateLayout(defaults);
+splitter.ondblclick = () => updateLayout({ ...layout, split: defaults.split });
+splitter.onkeydown = event => {
+  const step = event.shiftKey ? 10 : 2;
+  const positions = { ArrowUp: layout.split - step, ArrowDown: layout.split + step,
+    Home: 30, End: 68, Enter: defaults.split };
+  if (!Object.hasOwn(positions, event.key)) return;
+  event.preventDefault();
+  setSplit(positions[event.key]);
+  chrome.storage.local.set({ layout });
+};
+splitter.onpointerdown = event => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  const origin = event.clientY;
+  const start = layout.split;
+  const height = workspace.clientHeight;
+  splitter.setPointerCapture(event.pointerId);
+  splitter.onpointermove = move => setSplit(start + (move.clientY - origin) / height * 100);
+};
+splitter.onlostpointercapture = () => {
+  splitter.onpointermove = null;
+  chrome.storage.local.set({ layout });
+};
 
 function chooseTool(tool) {
   mode = tool;
@@ -146,8 +231,14 @@ function chooseTool(tool) {
   extras.hidePopover();
   el("mask-tools").hidden = mode !== "anonymize";
   el("format").textContent = mode.endsWith("csv") ? "CSV" : "JSON";
-  el("placeholder").querySelector("span").textContent = hints[tool];
+  el("placeholder").textContent = hints[tool];
+  const specialized = !!other || tool === "csv";
+  el("welcome").querySelector("strong").textContent = specialized ? "Drop JSON here" : "Drop a JSON file here";
+  el("hint").hidden = specialized;
+  el("shape").hidden = !specialized;
+  el("shape").textContent = hints[tool];
   processText(source, { name: filename });
+  if (!source) input.focus();
 }
 
 for (const button of document.querySelectorAll("[data-tool]")) {
@@ -232,11 +323,14 @@ el("paste").onclick = () => readClipboard();
 async function writeClipboard(text, kind) {
   try {
     await navigator.clipboard.writeText(text);
-    notice("Copied to clipboard");
-    if (kind) rememberClip(text, kind);
   } catch {
-    notice("Could not copy. Download the result instead.");
+    return notice("Could not copy. Download the result instead.");
   }
+  if (kind && el("remember").checked) {
+    try { await rememberClip(text, kind); }
+    catch { return notice("Copied. Could not save to history."); }
+  }
+  notice("Copied to clipboard");
 }
 copy.onclick = () => writeClipboard(result, "Copied " + el("format").textContent);
 download.onclick = () => {
@@ -249,7 +343,10 @@ download.onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
-if (!navigator.platform.startsWith("Mac")) el("shortcut").textContent = "Ctrl ↵";
+if (!navigator.platform.startsWith("Mac")) {
+  el("shortcut").textContent = "Ctrl ↵";
+  el("paste-mod").textContent = "Ctrl";
+}
 document.onkeydown = event => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !document.querySelector("dialog[open]")) {
     event.preventDefault();
@@ -296,6 +393,7 @@ async function renderHistory() {
   }
 }
 
+el("history-panel").onclose = () => el("clips").replaceChildren();
 el("history").onclick = async () => {
   await renderHistory();
   el("history-panel").showModal();
@@ -323,7 +421,8 @@ el("revoke").onclick = async () => {
 };
 
 setupUpdates();
-const prefs = await chrome.storage.local.get({ remember: true, autoPaste: false });
+const prefs = await chrome.storage.local.get({ remember: true, autoPaste: false, layout: defaults });
+updateLayout(prefs.layout, false);
 el("remember").checked = prefs.remember && !incognito;
 if (!incognito && !prefs.remember) await forgetClip();
 el("remember").disabled = el("auto-paste").disabled = incognito;

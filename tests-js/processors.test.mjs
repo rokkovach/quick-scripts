@@ -12,6 +12,46 @@ test("format and minify preserve strings, nested content and exact numeric token
   assert.equal(transform('{"result":[{"id":9007199254740993}]}', "csv"), "id\r\n9007199254740993\r\n");
 });
 
+test("escaped quotes and backslashes keep structural characters inside strings", () => {
+  for (const count of [1, 2, 3, 4, 17]) {
+    const text = JSON.stringify({ message: "\\".repeat(count) + '"' + "[".repeat(300) + "\\".repeat(count) });
+    assert.equal(transform(text, "minify"), text);
+  }
+  assert.throws(() => transform('{"message":"unfinished\\"}', "format"), /Invalid JSON/);
+});
+
+test("a later lossless number cannot hide a token that needs source preservation", () => {
+  const normal = "[1.5,-0.75,1e-7,1e+21,9007199254740992]";
+  assert.equal(transform(normal, "minify"), normal);
+  for (const token of ["-0", "1.00", "1.2e+05", "1e400", "-9007199254740993", "-0.20000000000000001"]) {
+    const text = "[" + normal + "," + token + ",0.75]";
+    assert.equal(transform(text, "minify"), text);
+  }
+});
+
+test("indentation choices apply only to pretty JSON output", () => {
+  for (const [mode, text] of [
+    ["format", '{"a":[1]}'],
+    ["anonymize", '{"a":[1]}'],
+    ["names", '[{"name":"Ada"}]'],
+    ["user-fields", '{"result":[{"id":1}]}'],
+  ]) {
+    const standard = transform(text, mode, "seed");
+    for (const indent of [2, 4, "\t"]) {
+      assert.equal(transform(text, mode, "seed", indent), JSON.stringify(JSON.parse(standard), null, indent));
+    }
+  }
+  for (const mode of ["minify", "csv", "user-roles-csv"]) {
+    const text = '{"result":[{"id":1}]}';
+    assert.equal(transform(text, mode, "", "\t"), transform(text, mode));
+  }
+  for (const bad of [0, 3, "2", "\n", null]) {
+    assert.throws(() => transform("{}", "format", "", bad), /indentation/);
+  }
+  const wide = "[".repeat(100) + "0,".repeat(90_000) + "0" + "]".repeat(100);
+  assert.throws(() => transform(wide, "format", "", 4), /indentation/);
+});
+
 test("validation errors give useful feedback without repeating the input", () => {
   assert.throws(() => transform("   ", "format"), /Paste JSON/);
   assert.throws(() => transform('{"key":', "format"), /Invalid JSON/);

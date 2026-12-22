@@ -11,13 +11,14 @@ const id = createHash("sha256").update(folder, process.platform === "win32" ? "u
   .digest("hex").slice(0, 32).replace(/./g, c => String.fromCharCode(97 + parseInt(c, 16)));
 
 async function exercise(browser) {
-  const page = browser.pages()[0];
+  let page = browser.pages()[0];
   const errors = [];
-  page.setDefaultTimeout(5000);
-  page.on("pageerror", e => errors.push(e.message));
-  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+  browser.setDefaultTimeout(5000);
+  browser.on("weberror", e => errors.push(e.error().message));
+  browser.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
   // Keep the system clipboard untouched. Chrome storage, workers and downloads are real.
-  await page.addInitScript(() => {
+  await browser.addInitScript(() => {
+    if (location.protocol !== "chrome-extension:") return;
     window.reads = 0;
     Object.defineProperty(navigator, "clipboard", { value: {
       async readText() { window.reads++; return window.sample ?? '{"pasted":true}'; },
@@ -35,14 +36,63 @@ async function exercise(browser) {
     });
   }
 
-  await page.goto("chrome-extension://" + id + "/popup.html");
+  const url = "chrome-extension://" + id + "/popup.html";
+  await page.goto(url);
+  async function reopen() {
+    const next = await browser.newPage();
+    await page.close();
+    page = next;
+    await page.goto(url);
+  }
   await page.waitForSelector("#input");
   assert.equal(await page.evaluate(() => window.reads), 0);
+  assert.equal(page.workers().length, 0);
   await shot("empty");
   await click("#example");
   await ready();
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
+  await click("#layout");
+  await shot("layout");
+  await click('[name="density"][value="compact"]');
+  await click('[name="indent"][value="4"]');
+  await ready();
+  assert.match(await output(), /^\[\n    \{/);
+  await page.keyboard.press("Escape");
+  await shot("compact");
+  const divider = page.locator("#split");
+  const before = await divider.boundingBox();
+  await page.mouse.move(before.x + 100, before.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 100, before.y + 45, { steps: 4 });
+  await page.mouse.up();
+  assert.ok((await divider.boundingBox()).y > before.y + 30);
+  await divider.press("Home");
+  assert.equal(await page.evaluate(async () => (await chrome.storage.local.get("layout")).layout.split), 30);
+  await reopen();
+  await page.waitForSelector("html[data-density=compact]");
+  assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
+  await click("#example");
+  await ready();
+  assert.match(await output(), /^\[\n    \{/);
+  await click("#layout");
+  await click('[name="density"][value="roomy"]');
+  await click('[name="indent"][value="tab"]');
+  await ready();
+  assert.ok((await output()).startsWith("[\n\t{"));
+  await page.keyboard.press("Escape");
+  await click('[data-tool="anonymize"]');
+  await ready();
+  await shot("roomy-mask");
+  const bounds = await page.evaluate(() => [document.body.scrollWidth, document.body.offsetHeight]);
+  assert.ok(bounds[0] <= 512 && bounds[1] <= 600, bounds.join("x"));
+  await click("#layout");
+  await click("#reset-layout");
+  await page.keyboard.press("Escape");
+  await ready();
+  assert.equal(await page.getAttribute("#split", "aria-valuenow"), "40");
+  await click('[data-tool="format"]');
+  await ready();
   await click('[data-tool="csv"]');
   await ready();
   assert.match(await output(), /^id,name,email/);
@@ -67,11 +117,14 @@ async function exercise(browser) {
   await page.keyboard.press("Control+Enter");
   await page.waitForFunction(() => window.copied);
   assert.equal(await page.evaluate(() => window.copied), await output());
-  await page.waitForFunction(async () => (await chrome.storage.session.get("clips")).clips?.length === 2);
+  await page.waitForSelector("#notice:visible");
+  assert.equal(await page.textContent("#notice"), "Copied to clipboard");
+  assert.equal(await page.evaluate(async () => (await chrome.storage.session.get("clips")).clips.length), 2);
   assert.equal(await page.evaluate(async () => (await chrome.storage.local.get()).clips), undefined);
-  await page.reload();
+  await reopen();
   await click("#history");
   await page.waitForSelector(".clip");
+  assert.equal(await page.locator(".clip").count(), 2);
   await shot("history");
   await click(".clip button:first-child");
   await ready();
@@ -80,13 +133,13 @@ async function exercise(browser) {
   await shot("settings");
   await click("#remember");
   await click("#auto-paste");
-  await page.waitForFunction(async () => (await chrome.storage.local.get()).autoPaste);
-  await page.reload();
+  assert.equal(await page.evaluate(async () => (await chrome.storage.local.get()).autoPaste), true);
+  await reopen();
   await ready();
   assert.equal(await page.evaluate(() => window.reads), 1);
   assert.equal(await page.evaluate(async () => (await chrome.storage.session.get()).clips), undefined);
-  await page.addInitScript(() => { window.sample = "{private clipboard data"; });
-  await page.reload();
+  await browser.addInitScript(() => { window.sample = "{private clipboard data"; });
+  await reopen();
   await page.waitForFunction(() => window.reads && !document.getElementById("metrics").textContent);
   assert.equal(await page.inputValue("#input"), "");
   await page.fill("#input", "{bad");
@@ -103,6 +156,21 @@ async function exercise(browser) {
   await click("#clear");
   assert.equal(await page.inputValue("#input"), "");
   assert.equal(await output(), "");
+  assert.equal(page.workers().length, 0);
+  await page.fill("#input", '[1,2,3]');
+  await ready();
+  assert.equal(page.workers().length, 1);
+  const stopped = page.workers()[0].waitForEvent("close", { timeout: 5000 });
+  await click("#clear");
+  await stopped;
+  assert.equal(page.workers().length, 0);
+  await page.fill("#input", '{"currency":"€","glyph":"🌙"}');
+  await ready();
+  const expectedSize = Buffer.byteLength(await page.inputValue("#input")) + " B";
+  assert.equal(await page.textContent("#input-size"), expectedSize);
+  await page.workers()[0].waitForEvent("close", { timeout: 15_000 });
+  assert.equal(page.workers().length, 0);
+  assert.equal(JSON.parse(await output()).currency, "€");
   assert.deepEqual(errors, []);
   console.log("Chrome popup tests passed");
 }
@@ -110,7 +178,7 @@ async function exercise(browser) {
 (async () => {
   const browser = await chromium.launchPersistentContext("", {
     channel: "chromium", executablePath: process.env.CHROME_BIN,
-    headless: true, viewport: { width: 506, height: 600 }, deviceScaleFactor: 2,
+    headless: true, viewport: { width: 512, height: 600 }, deviceScaleFactor: 2,
     args: ["--disable-extensions-except=" + folder, "--load-extension=" + folder],
   });
   try { await exercise(browser); }

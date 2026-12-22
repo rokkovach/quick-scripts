@@ -4,7 +4,7 @@ Transform JSON from your clipboard or a local file in Chrome. Paste, pick a tool
 
 [Download for macOS with updates](https://github.com/rokkovach/quick-scripts/releases/latest/download/quick-scripts-mac.zip) · [Download standalone Chrome extension](https://github.com/rokkovach/quick-scripts/releases/latest/download/quick-scripts-chrome.zip) · [Release notes](https://github.com/rokkovach/quick-scripts/releases)
 
-<img src="docs/popup.png" width="506" alt="The Quick Scripts popup formatting two example records">
+<img src="docs/start.png" width="46%" align="top" alt="Quick Scripts with a JSON drop area, paste and open buttons"> <img src="docs/popup.png" width="46%" align="top" alt="Quick Scripts formatting two example records with numbered output">
 
 ## Install on macOS
 
@@ -40,9 +40,11 @@ This version needs no Python and has no background process. For updates, replace
 
 Open the popup with the toolbar icon or **Alt+Shift+J** (**Option+Shift+J** on Mac). Change conflicting shortcuts at `chrome://extensions/shortcuts`. Paste with **Ctrl+V** or **⌘V**, use **Paste**, drop a file, or choose **Example**. Results update as you edit. Press **Ctrl+Enter** or **⌘Enter** to copy, or download a new file. Closing the popup discards the editor.
 
+**Adjust the layout** with the split-panel icon beside History. Select Compact, Default or Roomy spacing. Set JSON indentation to two spaces, four spaces or tabs. Drag the divider to give either editor more room, or focus it and use the arrow keys. Double-click the divider to restore its original position. Preferences are saved on this device.
+
 | Tool | Input and output |
 | --- | --- |
-| Format / Minify | Any JSON, with two-space indentation or compact output. Large numeric IDs retain their digits. |
+| Format / Minify | Any JSON, with your chosen indentation or compact output. Large numeric IDs retain their digits. |
 | JSON to CSV | An object, an array of objects, or an object containing a `result` array. Nested values stay JSON. |
 | Mask | Replace values consistently within the document. Enter a seed for repeatable samples in the extension. |
 | More → Collect names | Extract `name` values from an array of objects. |
@@ -51,7 +53,9 @@ Open the popup with the toolbar icon or **Alt+Shift+J** (**Option+Shift+J** on M
 
 **Review masked output before sharing.** Keys, dates, literals, some URL parts and other identifying details can survive masking. Python and Chrome use different random generators. The same seed can produce different samples across them.
 
-Browser CSV exports add an apostrophe to formula-like strings and headers. JSON parsing uses the last occurrence of a duplicate object key. Processing runs in a web worker with limits of 8 MiB input, 32 MiB output, 256 nesting levels and 2 million CSV data cells. Large inputs and outputs show a shortened preview. **Copy result** and **Download** use the full result.
+Browser CSV exports add an apostrophe to formula-like strings and headers. JSON parsing uses the last occurrence of a duplicate object key. Processing supports up to 8 MiB input, 32 MiB output, 256 nesting levels and 2 million CSV data cells.
+
+The processing worker starts on demand and stops on Clear, after large jobs or after 10 idle seconds. To keep rendering light, inputs over 32,768 UTF-16 code units switch to a read-only preview. Output previews show up to 24,576 code units. **Copy result** and **Download** always use the full result.
 
 ## Clipboard and privacy
 

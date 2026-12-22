@@ -5,36 +5,48 @@ const USER_FIELDS = [...USER_COLUMNS, "userRoles"];
 const ROLE_PREFIX = "userRoles_";
 const MAX_CELLS = 2_000_000;
 
+// Skip whole strings, including quoted delimiters and escaped backslashes.
+function stringEnd(text, start) {
+  let end = start;
+  while ((end = text.indexOf('"', end + 1)) !== -1) {
+    let slashes = 0;
+    while (text[end - 1 - slashes] === "\\") slashes++;
+    if (slashes % 2 === 0) return end;
+  }
+  return text.length; // JSON.parse reports an unterminated string.
+}
+
 // Bound expansion before pretty printing. A tiny, deeply nested array can
 // otherwise produce hundreds of megabytes of indentation. JSON.parse handles
 // validation. Only pay its reviver cost when numbers may need their source text.
-function parse(text, pretty = false) {
-  let quoted = false;
+function parse(text, indent = 0) {
   let depth = 0;
-  let spaces = 0;
+  let indentUnits = 0;
   let preserveNumbers = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (quoted) {
-      if (c === "\\") i++;
-      else if (c === '"') quoted = false;
-    } else if (c === '"') {
-      quoted = true;
+    if (c === '"') {
+      i = stringEnd(text, i);
     } else if (c === "{" || c === "[") {
       if (++depth > 256) throw new Error("JSON exceeds 256 levels of nesting.");
-      spaces += 2 * depth;
+      indentUnits += depth;
     } else if (c === "}" || c === "]") {
-      spaces += 2 * --depth;
+      indentUnits += --depth;
     } else if (c === ",") {
-      spaces += 2 * depth;
+      indentUnits += depth;
     } else if (!preserveNumbers && c >= "0" && c <= "9") {
       const start = i;
       while (text[i + 1] >= "0" && text[i + 1] <= "9") i++;
-      preserveNumbers = i - start >= 15 || ".eE".includes(text[i + 1])
-        || (c === "0" && text[start - 1] === "-");
+      // Ordinary decimals round-trip directly. Only a token that would change
+      // (e.g. 1.00, -0, an oversized ID) requires a source-aware reviver.
+      if (i - start >= 15 || ".eE".includes(text[i + 1]) || (c === "0" && text[start - 1] === "-")) {
+        while (i + 1 < text.length && "0123456789.eE+-".includes(text[i + 1])) i++;
+        const token = text.slice(text[start - 1] === "-" ? start - 1 : start, i + 1);
+        preserveNumbers = String(Number(token)) !== token;
+      }
     }
   }
-  if (pretty && spaces > 32 * 1024 * 1024) {
+  if (indentUnits * (indent === "\t" ? 1 : indent) > 32 * 1024 * 1024) {
     throw new Error("Too much indentation. Minify the JSON or split it into smaller parts.");
   }
   try {
@@ -82,6 +94,7 @@ function userFields(data) {
 
 function csvCell(value) {
   if (value == null) return "";
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
   let text = typeof value === "string" ? value : JSON.stringify(value);
   // Protect both headers and string values from spreadsheet formula execution.
   // Real JSON numbers, including negative numbers, stay numeric.
@@ -100,12 +113,14 @@ function writeCsv(rows, columns, read = own) {
   if (rows.length * columns.length > MAX_CELLS) {
     throw new Error("CSV exceeds 2 million cells. Reduce the number of records or columns.");
   }
-  const lines = [columns.map(csvCell).join(",")];
+  // Reuse a single row buffer. One-column empty rows need explicit quotes.
+  const cells = columns.map(csvCell);
+  const lines = [cells.join(",") || '""'];
   for (const row of rows) {
-    lines.push(columns.map(column => csvCell(read(row, column))).join(","));
-  }
-  if (columns.length === 1) {
-    for (let i = 0; i < lines.length; i++) if (!lines[i]) lines[i] = '""';
+    for (let i = 0; i < columns.length; i++) {
+      cells[i] = csvCell(read(row, columns[i]));
+    }
+    lines.push(cells.join(",") || '""');
   }
   return lines.join("\r\n") + "\r\n";
 }
@@ -144,22 +159,25 @@ function rolesCsv(data) {
   });
 }
 
-export function transform(text, mode, seed) {
+export function transform(text, mode, seed, indent = 2) {
   if (typeof text !== "string" || !text.trim()) throw new Error("Paste JSON or open a JSON file.");
+  if (indent !== 2 && indent !== 4 && indent !== "\t") {
+    throw new Error("Choose two spaces, four spaces or a tab for indentation.");
+  }
   const pretty = ["format", "anonymize", "user-fields", "names"].includes(mode);
-  const data = parse(text.replace(/^\uFEFF/, ""), pretty);
+  const data = parse(text.replace(/^\uFEFF/, ""), pretty ? indent : 0);
   switch (mode) {
-    case "format": return JSON.stringify(data, null, 2);
+    case "format": return JSON.stringify(data, null, indent);
     case "minify": return JSON.stringify(data);
     case "csv": return csv(data);
     case "user-roles-csv": return rolesCsv(data);
-    case "user-fields": return JSON.stringify({ result: userFields(data) }, null, 2);
+    case "user-fields": return JSON.stringify({ result: userFields(data) }, null, indent);
     case "names": {
       const names = [];
       for (const item of records(data)) if (Object.hasOwn(item, "name")) names.push(item.name);
-      return JSON.stringify({ names }, null, 2);
+      return JSON.stringify({ names }, null, indent);
     }
-    case "anonymize": return JSON.stringify(anonymize(data, seed, parse), null, 2);
+    case "anonymize": return JSON.stringify(anonymize(data, seed, parse), null, indent);
     default: throw new Error("Choose a JSON processor.");
   }
 }
