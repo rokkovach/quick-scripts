@@ -35,6 +35,24 @@ async function exercise(browser) {
       path: path.join(process.env.QS_SCREENSHOTS, name + ".png"),
     });
   }
+  async function checkDropTarget() {
+    const layout = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const source = box("#source");
+      const art = box("#terminal");
+      const prompt = box("#welcome");
+      const paste = box("#paste");
+      const open = box("#open");
+      const nav = document.querySelector("nav");
+      return {
+        fits: nav.scrollWidth <= nav.clientWidth && document.body.offsetHeight <= 600,
+        spaced: art.top > source.top && prompt.bottom < paste.top && paste.bottom < source.bottom,
+        aligned: paste.width === open.width && paste.right < open.left && paste.top === open.top,
+        clickable: document.elementFromPoint(art.x + art.width / 2, art.y + art.height / 2)?.id === "input",
+      };
+    });
+    assert.deepEqual(layout, { fits: true, spaced: true, aligned: true, clickable: true });
+  }
 
   const url = "chrome-extension://" + id + "/popup.html";
   await page.goto(url);
@@ -48,6 +66,7 @@ async function exercise(browser) {
   assert.equal(await page.evaluate(() => window.reads), 0);
   assert.equal(page.workers().length, 0);
   await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 3500 });
+  await checkDropTarget();
   await shot("empty");
   await click("#example");
   await ready();
@@ -78,6 +97,7 @@ async function exercise(browser) {
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
   await shot("compact-start");
   await click('[data-tool="csv"]');
+  await checkDropTarget();
   await shot("compact-csv");
   await click('[data-tool="format"]');
   await click("#example");
@@ -94,6 +114,14 @@ async function exercise(browser) {
   await shot("roomy-mask");
   const bounds = await page.evaluate(() => [document.body.scrollWidth, document.body.offsetHeight]);
   assert.ok(bounds[0] <= 512 && bounds[1] <= 600, bounds.join("x"));
+  await click("#clear");
+  await click("#more");
+  await click('[data-tool="user-roles-csv"]');
+  await checkDropTarget();
+  await shot("roomy-roles");
+  await click('[data-tool="format"]');
+  await click("#example");
+  await ready();
   await click("#layout");
   await click("#reset-layout");
   await page.keyboard.press("Escape");
