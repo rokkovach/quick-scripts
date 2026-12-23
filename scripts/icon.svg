@@ -1,10 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="glass" x2="0" y2="1">
-      <stop stop-color="#88ffac"/>
-      <stop offset="1" stop-color="#15e76e"/>
+    <path id="tile" d="M64 2C86 2 103.5 2 114.75 13.25S126 42 126 64 126 103.5 114.75 114.75 86 126 64 126 24.5 126 13.25 114.75 2 86 2 64 2 24.5 13.25 13.25 42 2 64 2Z"/>
+    <linearGradient id="rim" x2="0.35" y2="1">
+      <stop stop-color="#b9dac8"/>
+      <stop offset=".37" stop-color="#51665a"/>
+      <stop offset=".68" stop-color="#26332e"/>
+      <stop offset="1" stop-color="#60756a"/>
+    </linearGradient>
+    <linearGradient id="case" x2=".2" y2="1">
+      <stop stop-color="#25342d"/>
+      <stop offset=".49" stop-color="#101714"/>
+      <stop offset="1" stop-color="#060b08"/>
+    </linearGradient>
+    <linearGradient id="glyph" x2="0" y2="1">
+      <stop stop-color="#99ffbf"/>
+      <stop offset=".56" stop-color="#4aff8c"/>
+      <stop offset="1" stop-color="#1dee72"/>
     </linearGradient>
   </defs>
-  <path d="M17 4h94l13 13v94l-13 13H17L4 111V17Z" fill="url(#glass)" stroke="#59ff90" stroke-width="4"/>
-  <path d="M26 40l10-10 34 34-34 34-10-10 24-24Zm41 44h34v14H67Z" fill="#001b0a"/>
+  <use xlink:href="#tile" fill="url(#case)" stroke="url(#rim)" stroke-width="4"/>
+  <use xlink:href="#tile" fill="none" stroke="#000" opacity=".8" stroke-width="2.5" transform="translate(4 4) scale(.9375)"/>
+  <g fill="none" stroke="url(#glyph)" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 40L56 64 32 88M72 88H96"/>
+  </g>
 </svg>

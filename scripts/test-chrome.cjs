@@ -29,6 +29,10 @@ async function exercise(browser) {
   });
   const click = selector => page.click(selector);
   const output = () => page.textContent("#output");
+  const enterSample = () => page.fill("#input", JSON.stringify([
+    { id: 1, name: "Ada", email: "ada@example.com" },
+    { id: 2, name: "Sam", email: "sam@example.com" },
+  ]));
   const ready = () => page.waitForSelector("#copy-result:enabled");
   async function shot(name) {
     if (process.env.QS_SCREENSHOTS) await page.locator("body").screenshot({
@@ -43,47 +47,121 @@ async function exercise(browser) {
       const paste = box("#paste");
       const open = box("#open");
       const nav = document.querySelector("nav");
+      const header = box("header");
+      const body = box("body");
+      const panel = box("#workspace");
+      const gutter = panel.left - body.left;
       return {
-        fits: nav.scrollWidth <= nav.clientWidth && document.body.offsetHeight <= 600,
+        fits: nav.scrollWidth <= nav.clientWidth && document.body.scrollWidth <= 512 &&
+          body.height <= 600 && header.height <= 36 &&
+          box("nav").right < box("#history").left && box("nav").top === header.top,
+        padded: gutter >= 14 && body.right - panel.right === gutter && body.bottom - panel.bottom === gutter &&
+          header.top - body.top >= 10 && panel.top - header.bottom >= 10,
         spaced: prompt.top > source.top && prompt.bottom < paste.top && paste.bottom < source.bottom,
-        aligned: paste.right < open.left && paste.top === open.top && paste.height === open.height,
+        aligned: paste.right < open.left && paste.top === open.top && paste.height === open.height && paste.width === open.width,
         clickable: document.elementFromPoint(prompt.x + prompt.width / 2, prompt.y + prompt.height / 2)?.id === "input",
       };
     });
-    assert.deepEqual(layout, { fits: true, spaced: true, aligned: true, clickable: true });
+    assert.deepEqual(layout, { fits: true, padded: true, spaced: true, aligned: true, clickable: true });
   }
 
   const url = "chrome-extension://" + id + "/popup.html";
-  await page.goto(url);
+  async function openPopup() {
+    await page.goto(url);
+    // The popup removes this attribute after loading preferences. Auto-paste
+    // can immediately hide the rain again via CSS, so check the attribute.
+    await page.waitForSelector("#rain:not([hidden])", { state: "attached" });
+  }
   async function reopen() {
     const next = await browser.newPage();
     await page.close();
     page = next;
-    await page.goto(url);
+    await openPopup();
   }
+  async function openSettings() {
+    await click("#settings");
+    // The permission check completes asynchronously before the preview opens.
+    await page.waitForSelector("#preferences[open]");
+  }
+  async function reduceMotion() {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // Wait for the media query to apply and any pending hover transitions to finish.
+    await page.waitForFunction(() => matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      document.getAnimations().length === 0);
+  }
+  await openPopup();
   await page.waitForSelector("#input");
+  await page.waitForSelector("#rain");
   assert.equal(await page.evaluate(() => window.reads), 0);
   assert.equal(page.workers().length, 0);
   const rainStates = () => page.locator("#rain").evaluate(rain =>
     rain.getAnimations({ subtree: true }).map(animation => animation.playState));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.deepEqual(await rainStates(), ["running", "running"]);
+  assert.equal(await page.locator("#example, #private").count(), 0);
+  assert.ok(await page.isHidden("footer"));
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), "rgb(0, 0, 0)");
+  assert.ok(await page.locator("#rain svg").evaluateAll(layers =>
+    layers.every(layer => getComputedStyle(layer).animationTimingFunction === "linear")));
   const position = await page.locator("#rain svg").last().evaluate(svg => svg.getBoundingClientRect().top);
   await page.waitForFunction(y => document.querySelector("#rain svg:last-child").getBoundingClientRect().top !== y, position);
   await click("#layout");
   assert.deepEqual(await rainStates(), ["paused", "paused"]);
   await page.keyboard.press("Escape");
   assert.deepEqual(await rainStates(), ["running", "running"]);
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  const visibleColumns = () => page.locator("#distant text:not([hidden]), #near text:not([hidden])").count();
+  const waitForRate = rate => page.waitForFunction(rate => {
+    const layers = document.getAnimations().filter(animation => animation.animationName === "fall");
+    return layers.length === 2 && layers.every(animation => animation.playbackRate === rate);
+  }, rate);
+  const speed = "#rain-speed";
+  const density = "#rain-density";
+  const setRange = (id, value) => page.locator(id).fill(String(value));
+  await openSettings();
+  await waitForRate(1);
+  assert.equal(await visibleColumns(), 40);
+  await page.mouse.move(0, 0);
+  await shot("rain-settings");
+  await page.press(speed, "Home");
+  assert.equal(await page.getAttribute(speed, "aria-valuetext"), "Paused");
+  assert.equal(await page.locator("#rain-preview").evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  await page.press(speed, "End");
+  await waitForRate(2.5);
+  await page.press(density, "End");
+  assert.equal(await visibleColumns(), 50);
+  await page.press(density, "Home");
+  assert.equal(await visibleColumns(), 0);
+  await setRange(density, 40);
+  await setRange(speed, 0.6);
+  await waitForRate(0.6);
+  assert.equal(await visibleColumns(), 20);
+  assert.equal(await page.textContent("#rain-speed-value"), "0.6×");
+  assert.equal(await page.textContent("#rain-density-value"), "40%");
+  await page.keyboard.press("Escape");
+  await waitForRate(0.6);
+  await reopen();
+  await waitForRate(0.6);
+  assert.equal(await visibleColumns(), 20);
+  assert.equal(page.workers().length, 0);
+  await openSettings();
+  assert.equal(await page.inputValue(speed), "0.6");
+  assert.equal(await page.inputValue(density), "40");
+  await reduceMotion();
+  assert.ok(await page.isVisible("#motion-note"));
+  await click("#reset-rain");
+  assert.equal(await visibleColumns(), 40);
+  assert.equal(await page.inputValue(speed), "1");
+  await click("#preferences [data-close]");
   assert.deepEqual(await rainStates(), []);
   await checkDropTarget();
   await page.locator("#input").focus();
   await page.mouse.move(0, 0);
   await shot("empty");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await click("#example");
+  await enterSample();
   await ready();
   assert.ok(await page.isHidden("#rain"));
+  assert.ok(await page.isVisible("footer"));
   assert.deepEqual(await rainStates(), []);
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
@@ -107,8 +185,7 @@ async function exercise(browser) {
   await reopen();
   await page.waitForSelector("html[data-density=compact]");
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  await reduceMotion();
   await shot("compact-start");
   await click("#layout");
   assert.ok(await page.locator("#layout-panel").evaluate(panel =>
@@ -119,7 +196,7 @@ async function exercise(browser) {
   await checkDropTarget();
   await shot("compact-csv");
   await click('[data-tool="format"]');
-  await click("#example");
+  await enterSample();
   await ready();
   assert.match(await output(), /^\[\n    \{/);
   await click("#layout");
@@ -139,7 +216,7 @@ async function exercise(browser) {
   await checkDropTarget();
   await shot("roomy-roles");
   await click('[data-tool="format"]');
-  await click("#example");
+  await enterSample();
   await ready();
   await click("#layout");
   await click("#reset-layout");
@@ -184,7 +261,7 @@ async function exercise(browser) {
   await click(".clip button:first-child");
   await ready();
   assert.deepEqual(JSON.parse(await output()), { pasted: true });
-  await click("#settings");
+  await openSettings();
   await shot("settings");
   await click("#remember");
   await click("#auto-paste");

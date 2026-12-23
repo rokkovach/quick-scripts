@@ -104,7 +104,6 @@ function displayInput(text) {
     input.scrollTop = 0;
   }
   el("clear").hidden = !text;
-  el("example").hidden = !!text;
   el("input-size").textContent = "";
 }
 
@@ -258,17 +257,6 @@ input.onpaste = event => {
   }
 };
 el("clear").onclick = () => { processText(""); input.focus(); };
-el("example").onclick = () => {
-  const people = [
-    { id: 1, name: "Ada", email: "ada@example.com" },
-    { id: 2, name: "Sam", email: "sam@example.com" },
-  ];
-  if (mode.startsWith("user-")) {
-    processText(JSON.stringify({ result: people.map(({ id, name, email }) => ({
-      id, firstName: name, email, userRoles: { team: [id === 1 ? "admin" : "editor"] },
-    })) }));
-  } else processText(JSON.stringify(people));
-};
 
 async function readFile(file) {
   if (!file) return;
@@ -403,9 +391,75 @@ el("remember").onchange = async event => {
   const remember = event.target.checked;
   await Promise.all([chrome.storage.local.set({ remember }), remember || forgetClip()]);
 };
+const preferences = el("preferences");
+const speed = el("rain-speed");
+const density = el("rain-density");
+// Start on opposite sides, with the first distant column inside the preview.
+const strips = [
+  { strip: el("distant"), start: 4 },
+  { strip: el("near"), start: 20 },
+];
+
+function showRainValue(slider, label) {
+  slider.style.setProperty("--fill", (slider.valueAsNumber / Number(slider.max)) * 100 + "%");
+  slider.setAttribute("aria-valuetext", label);
+  el(slider.id + "-value").value = label;
+  document.body.classList.toggle("rain-still", !speed.valueAsNumber || !density.valueAsNumber);
+}
+
+// Keep the two CSS transforms on the compositor. Updating playback rate preserves
+// the current position when the slider moves, including in the live preview.
+function applySpeed() {
+  const rate = speed.valueAsNumber;
+  showRainValue(speed, rate ? rate.toFixed(1) + "×" : "Paused");
+  for (const layer of document.querySelectorAll(".rain svg")) {
+    for (const animation of layer.getAnimations()) animation.updatePlaybackRate(rate);
+  }
+}
+
+// CSS creates fresh animations when the popup switches views or motion resumes.
+document.addEventListener("animationstart", event => {
+  if (event.animationName === "fall" && speed.valueAsNumber !== 1) {
+    for (const animation of event.target.getAnimations()) animation.updatePlaybackRate(speed.valueAsNumber);
+  }
+});
+
+function applyDensity() {
+  const percent = density.valueAsNumber;
+  showRainValue(density, percent + "%");
+  // A stride coprime to the 25 columns spreads gaps across each strip.
+  for (const { strip, start } of strips) {
+    const count = strip.children.length;
+    const visible = Math.round(count * percent / 100);
+    for (let i = 0; i < count; i++) {
+      const rank = ((i + count - start) * 9) % count;
+      strip.children[i].toggleAttribute("hidden", rank >= visible);
+    }
+  }
+}
+
+function saveRain() {
+  chrome.storage.local.set({ rain: { speed: speed.valueAsNumber, density: density.valueAsNumber } });
+}
+
+function setRain({ speed: rate, density: percent } = {}) {
+  speed.value = Number.isFinite(rate) ? rate : speed.defaultValue;
+  density.value = Number.isFinite(percent) ? percent : density.defaultValue;
+  applyDensity();
+  applySpeed();
+}
+
+speed.oninput = applySpeed;
+density.oninput = applyDensity;
+speed.onchange = density.onchange = saveRain;
+el("reset-rain").onclick = () => { setRain(); saveRain(); };
+preferences.onkeydown = event => {
+  if (event.key === "Escape") preferences.close();
+};
+preferences.onclose = () => el("settings").focus();
 el("settings").onclick = async () => {
   el("revoke").hidden = !await chrome.permissions.contains(access);
-  el("preferences").showModal();
+  preferences.show();
 };
 el("auto-paste").onchange = async event => {
   const autoPaste = event.target.checked && await chrome.permissions.request(access);
@@ -421,7 +475,10 @@ el("revoke").onclick = async () => {
 };
 
 setupUpdates();
-const prefs = await chrome.storage.local.get({ remember: true, autoPaste: false, layout: defaults });
+const prefs = await chrome.storage.local.get({ remember: true, autoPaste: false, layout: defaults, rain: {} });
+setRain(prefs.rain ?? {});
+// Avoid a flash at full density while Chrome is reading the saved preferences.
+el("rain").hidden = false;
 updateLayout(prefs.layout, false);
 el("remember").checked = prefs.remember && !incognito;
 if (!incognito && !prefs.remember) await forgetClip();
