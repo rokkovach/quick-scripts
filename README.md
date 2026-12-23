@@ -42,7 +42,7 @@ Open the popup with the toolbar icon or **Alt+Shift+J** (**Option+Shift+J** on M
 
 Open [**Settings → Code rain**](docs/settings.png) to preview the falling characters. Adjust speed from paused to 2.5× and density from 0% to 100%. Set density to zero to hide the characters. **Reset** restores 1× speed and 80% density. Your choices are saved on this device. The rain disappears while you edit and stays still when reduced motion is enabled.
 
-**Adjust the layout** with the split-panel icon beside the history clock. Select Compact, Default or Roomy spacing. Set JSON indentation to two spaces, four spaces or tabs. Drag the divider to give either editor more room, or focus it and use the arrow keys. Double-click the divider to restore its original position. Preferences are saved on this device.
+Choose two spaces, four spaces or tabs in **Settings → JSON indentation**. Drag the divider to give either editor more room, or focus it and use the arrow keys. Double-click the divider to restore its original position. Preferences are saved on this device.
 
 | Tool | Input and output |
 | --- | --- |

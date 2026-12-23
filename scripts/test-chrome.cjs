@@ -83,6 +83,12 @@ async function exercise(browser) {
     // The permission check completes asynchronously before the preview opens.
     await page.waitForSelector("#preferences[open]");
   }
+  async function selectIndent(value) {
+    await openSettings();
+    await page.selectOption("#indent", value);
+    await click("#preferences [data-close]");
+    await ready();
+  }
   async function reduceMotion() {
     await page.emulateMedia({ reducedMotion: "reduce" });
     // Wait for the media query to apply and any pending hover transitions to finish.
@@ -105,7 +111,8 @@ async function exercise(browser) {
     layers.every(layer => getComputedStyle(layer).animationTimingFunction === "linear")));
   const position = await page.locator("#rain svg").last().evaluate(svg => svg.getBoundingClientRect().top);
   await page.waitForFunction(y => document.querySelector("#rain svg:last-child").getBoundingClientRect().top !== y, position);
-  await click("#layout");
+  assert.equal(await page.locator("#layout, #layout-panel, [name=density]").count(), 0);
+  await click("#more");
   assert.deepEqual(await rainStates(), ["paused", "paused"]);
   await page.keyboard.press("Escape");
   assert.deepEqual(await rainStates(), ["running", "running"]);
@@ -168,14 +175,8 @@ async function exercise(browser) {
   assert.deepEqual(await rainStates(), []);
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
-  await click("#layout");
-  await shot("layout");
-  await click('[name="density"][value="compact"]');
-  await click('[name="indent"][value="4"]');
-  await ready();
+  await selectIndent("4");
   assert.match(await output(), /^\[\n    \{/);
-  await page.keyboard.press("Escape");
-  await shot("compact");
   const divider = page.locator("#split");
   const before = await divider.boundingBox();
   await page.mouse.move(before.x + 100, before.y + 6);
@@ -186,31 +187,22 @@ async function exercise(browser) {
   await divider.press("Home");
   assert.equal(await page.evaluate(async () => (await chrome.storage.local.get("layout")).layout.split), 30);
   await reopen();
-  await page.waitForSelector("html[data-density=compact]");
+  assert.equal(await page.inputValue("#indent"), "4");
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
   await reduceMotion();
-  await shot("compact-start");
-  await click("#layout");
-  assert.ok(await page.locator("#layout-panel").evaluate(panel =>
-    panel.getBoundingClientRect().bottom <= document.body.offsetHeight && panel.scrollHeight <= panel.clientHeight));
-  await page.keyboard.press("Escape");
   assert.equal(page.workers().length, 0);
   await click('[data-tool="csv"]');
   await checkDropTarget();
-  await shot("compact-csv");
+  await shot("csv-start");
   await click('[data-tool="format"]');
   await enterSample();
   await ready();
   assert.match(await output(), /^\[\n    \{/);
-  await click("#layout");
-  await click('[name="density"][value="roomy"]');
-  await click('[name="indent"][value="tab"]');
-  await ready();
+  await selectIndent("tab");
   assert.ok((await output()).startsWith("[\n\t{"));
-  await page.keyboard.press("Escape");
   await click('[data-tool="anonymize"]');
   await ready();
-  await shot("roomy-mask");
+  await shot("mask-start");
   const bounds = await page.evaluate(() => [document.body.scrollWidth, document.body.offsetHeight]);
   assert.ok(bounds[0] <= 512 && bounds[1] <= 600, bounds.join("x"));
   await click("#clear");
@@ -230,14 +222,12 @@ async function exercise(browser) {
   await click("#more");
   await click('[data-tool="user-roles-csv"]');
   await checkDropTarget();
-  await shot("roomy-roles");
+  await shot("roles-start");
   await click('[data-tool="format"]');
   await enterSample();
   await ready();
-  await click("#layout");
-  await click("#reset-layout");
-  await page.keyboard.press("Escape");
-  await ready();
+  await selectIndent("2");
+  await page.locator("#split").dblclick();
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "40");
   await click('[data-tool="format"]');
   await ready();

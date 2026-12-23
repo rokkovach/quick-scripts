@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-density="standard">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Quick Scripts</title>
@@ -9,7 +9,6 @@
 <body class="empty">
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6M12 7v5l3 2"/></symbol>
-    <symbol id="layout-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18m-12 0v11"/></symbol>
     <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
@@ -94,7 +93,6 @@
     </nav>
     <div class="utilities">
       <button id="history" title="Clipboard history" aria-label="Clipboard history"><svg><use href="#clock"/></svg></button>
-      <button id="layout" title="Layout and indentation" aria-label="Layout and indentation" popovertarget="layout-panel"><svg><use href="#layout-icon"/></svg></button>
       <button id="settings" title="Settings and updates" aria-label="Settings and updates"><svg><use href="#sliders"/></svg></button>
     </div>
   </header>
@@ -147,24 +145,6 @@
       <button id="copy-result" aria-label="Copy result" class="primary" disabled>Copy<kbd id="shortcut">⌘ ↵</kbd></button>
     </footer>
   </main>
-  <div id="layout-panel" popover>
-    <div class="layout-heading"><svg><use href="#layout-icon"/></svg><h2>Layout</h2><button id="reset-layout">Reset</button></div>
-    <fieldset><legend>Spacing</legend>
-      <div class="options">
-        <label><input type="radio" name="density" value="compact">Compact</label>
-        <label><input type="radio" name="density" value="standard" checked>Default</label>
-        <label><input type="radio" name="density" value="roomy">Roomy</label>
-      </div>
-    </fieldset>
-    <fieldset><legend>JSON indentation</legend>
-      <div class="options">
-        <label><input type="radio" name="indent" value="2" checked>2 spaces</label>
-        <label><input type="radio" name="indent" value="4">4 spaces</label>
-        <label><input type="radio" name="indent" value="tab">Tabs</label>
-      </div>
-    </fieldset>
-    <p>Drag the divider to resize the editors.</p>
-  </div>
   <dialog id="history-panel" aria-labelledby="history-title">
     <div class="bar"><svg><use href="#clock"/></svg><h2 id="history-title">Clipboard history</h2>
       <button id="clear-history">Clear all</button>
@@ -190,6 +170,13 @@
     </div>
     <p id="motion-note">Reduced motion is on. The characters stay still.</p>
     <hr>
+    <label class="setting">JSON indentation
+      <select id="indent">
+        <option value="2">2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tabs</option>
+      </select>
+    </label>
     <label class="setting">Remember recent clips<input id="remember" type="checkbox" role="switch"></label>
     <p>Keep up to 8 clips per session, 64 KiB each. Turn off to clear them.</p>
     <label class="setting">Paste JSON on open<input id="auto-paste" type="checkbox" role="switch"></label>
@@ -199,7 +186,7 @@
     <div class="setting">Updates <span class="meta" id="version"></span></div>
     <p id="update-status" role="status"></p>
     <label class="setting" id="auto-label" hidden>Auto-update when Chrome starts<input id="auto-update" type="checkbox" role="switch"></label>
-    <p id="auto-note" hidden>Check GitHub at most once a day on startup and install new releases automatically.</p>
+    <p id="auto-note" hidden>Check GitHub on startup, at most once a day.</p>
     <div class="actions">
       <button id="update" class="primary" hidden>Check for updates</button>
       <a id="instructions" href="https://github.com/rokkovach/quick-scripts#install-on-macos" rel="noopener noreferrer" target="_blank" hidden>Set up Mac updates</a>

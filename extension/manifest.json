@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Quick Scripts",
   "description": "Format and mask JSON, convert Java HashMaps to JSON and export CSV. Process clipboard text and files locally.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "minimum_chrome_version": "120",
   "incognito": "split",
   "permissions": ["storage"],

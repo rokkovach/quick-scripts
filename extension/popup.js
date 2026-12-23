@@ -31,8 +31,8 @@ let filename = "";
 let worker, timer, idleTimer, noticeTimer;
 let working = false;
 let revision = 0;
-const defaults = { density: "standard", indent: 2, split: 40 };
-let layout = { ...defaults };
+const defaults = { indent: 2, split: 40 };
+const layout = { ...defaults };
 
 function sizeLabel(bytes) {
   if (bytes < 1024) return bytes + " B";
@@ -192,29 +192,18 @@ function setSplit(percent) {
   splitter.setAttribute("aria-valuenow", layout.split);
 }
 
-function updateLayout(next, save = true) {
-  const { density, indent, split } = { ...defaults, ...next };
-  const changeIndent = layout.indent !== indent;
-  layout = { density, indent, split };
-  document.documentElement.dataset.density = layout.density;
-  setSplit(layout.split);
-  for (const option of document.querySelectorAll(".options input")) {
-    const selection = layout[option.name];
-    option.checked = option.value === (selection === "\t" ? "tab" : String(selection));
-  }
-  if (save) chrome.storage.local.set({ layout });
-  if (changeIndent && source && mode !== "minify" && !mode.endsWith("csv")) {
+const indent = el("indent");
+indent.onchange = () => {
+  layout.indent = indent.value === "tab" ? "\t" : Number(indent.value);
+  chrome.storage.local.set({ layout });
+  if (source && mode !== "minify" && !mode.endsWith("csv")) {
     processText(source, { name: filename });
   }
-}
-
-el("layout-panel").onchange = ({ target }) => {
-  const value = target.name !== "indent" ? target.value :
-    target.value === "tab" ? "\t" : Number(target.value);
-  updateLayout({ ...layout, [target.name]: value });
 };
-el("reset-layout").onclick = () => updateLayout(defaults);
-splitter.ondblclick = () => updateLayout({ ...layout, split: defaults.split });
+splitter.ondblclick = () => {
+  setSplit(defaults.split);
+  chrome.storage.local.set({ layout });
+};
 splitter.onkeydown = event => {
   const step = event.shiftKey ? 10 : 2;
   const positions = { ArrowUp: layout.split - step, ArrowDown: layout.split + step,
@@ -500,7 +489,10 @@ const prefs = await chrome.storage.local.get({ remember: true, autoPaste: false,
 setRain(prefs.rain ?? {});
 // Avoid a flash at full density while Chrome is reading the saved preferences.
 el("rain").hidden = false;
-updateLayout(prefs.layout, false);
+// Preserve indentation and the divider from installations with spacing presets.
+if ([2, 4, "\t"].includes(prefs.layout?.indent)) layout.indent = prefs.layout.indent;
+indent.value = layout.indent === "\t" ? "tab" : layout.indent;
+setSplit(Number.isFinite(prefs.layout?.split) ? prefs.layout.split : defaults.split);
 el("remember").checked = prefs.remember && !incognito;
 if (!incognito && !prefs.remember) await forgetClip();
 el("remember").disabled = el("auto-paste").disabled = incognito;
