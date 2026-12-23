@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Quick Scripts",
-  "description": "Format, mask and convert JSON from your clipboard or files. Copy results, download CSV and reuse recent clips locally.",
-  "version": "0.4.1",
+  "description": "Format and mask JSON, convert Java HashMaps to JSON and export CSV. Process clipboard text and files locally.",
+  "version": "0.5.0",
   "minimum_chrome_version": "120",
   "incognito": "split",
   "permissions": ["storage"],

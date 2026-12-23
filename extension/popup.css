@@ -176,6 +176,7 @@ section .bar h2 { font: 650 11px var(--mono); text-transform: uppercase; letter-
 #split:focus-visible { outline: none; }
 .tag { background: #092611; font: 10px/17px var(--mono); letter-spacing: .3px; border-radius: 4px; padding: 0 5px; margin-left: 9px; color: #76efa6; }
 #metrics { margin: 0 calc(var(--inset) - 7px) 0 auto; }
+#convert-map { margin: auto; }
 #result:has(pre:not([hidden],.error)) #metrics::before { content: "✓"; color: var(--phosphor); margin-right: 6px; }
 textarea, pre, #placeholder {
   padding: calc(var(--inset) - 4px) var(--inset); width: 100%; display: block; margin: 0;

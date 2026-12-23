@@ -1,6 +1,6 @@
 # Quick Scripts
 
-Transform JSON from your clipboard or a local file in Chrome. Paste, pick a tool and copy the result. The extension runs locally and needs no account or build step. The companion Python CLI handles batch jobs and FTPS diagnostics.
+Transform JSON or convert a Java HashMap to JSON in Chrome. Paste from your clipboard or open a file, pick a tool and copy the result. The extension runs locally and needs no account or build step. The companion Python CLI handles batch jobs and FTPS diagnostics.
 
 [Download for macOS with updates](https://github.com/rokkovach/quick-scripts/releases/latest/download/quick-scripts-mac.zip) · [Download standalone Chrome extension](https://github.com/rokkovach/quick-scripts/releases/latest/download/quick-scripts-chrome.zip) · [Release notes](https://github.com/rokkovach/quick-scripts/releases)
 
@@ -49,6 +49,7 @@ Open [**Settings → Code rain**](docs/settings.png) to preview the falling char
 | Format / Minify | Any JSON, with your chosen indentation or compact output. Large numeric IDs retain their digits. |
 | JSON to CSV | An object, an array of objects, or an object containing a `result` array. Nested values stay JSON. |
 | Mask | Replace values consistently within the document. Enter a seed for repeatable samples in the extension. |
+| More → HashMap to JSON | Convert a Java map such as `{id=7, name=Ada}` to a JSON object. |
 | More → Collect names | Extract `name` values from an array of objects. |
 | More → User fields | Keep `id`, `email`, `firstName`, `lastName` and `userRoles` in a `result` array. |
 | More → User roles CSV | Flatten `userRoles` groups into sorted columns, joining roles with a semicolon and space. |
@@ -59,11 +60,33 @@ Browser CSV exports add an apostrophe to formula-like strings and headers. JSON 
 
 The processing worker starts on demand and stops on Clear, after large jobs or after 10 idle seconds. To keep rendering light, inputs over 32,768 UTF-16 code units switch to a read-only preview. Output previews show up to 24,576 code units. **Copy** and **Download** always use the full result.
 
+### Java HashMap to JSON
+
+Choose [**More → HashMap to JSON**](docs/hashmap.png) and paste the text printed by Java’s `Map.toString()`, or open a UTF-8 text file. If you paste a map into **Format** first, use **Convert HashMap to JSON** when it appears. The original text stays in the input pane.
+
+For example, `{name=Ada Lovelace, team={id=7, active=true}, roles=[owner, editor]}` produces
+
+```json
+{
+  "name": "Ada Lovelace",
+  "team": {
+    "id": 7,
+    "active": true
+  },
+  "roles": [
+    "owner",
+    "editor"
+  ]
+}
+```
+
+Java’s printed map loses type information. The converter reads unquoted JSON numbers, `true`, `false` and `null` as literals. Codes such as `007` remain strings. Use double quotes for literal text such as `"true"`, for leading or trailing spaces, and for text containing commas, braces or brackets. An empty value such as `note=` becomes `""`. Duplicate keys produce an error. Check the result when the original text contains ambiguous separators.
+
 ## Clipboard and privacy
 
 - Normal keyboard paste needs no extension clipboard permission. **Paste** or **Paste JSON on open** requests optional read access. Revoke it in Settings. Copy runs from a click or keyboard shortcut.
 - **Paste JSON on open** is off by default. When enabled it reads the current text once on opening, accepts only JSON objects and arrays, and skips history for that read. There is no system-wide clipboard monitoring or access to older OS clipboard entries.
-- **History** remembers up to eight distinct successful JSON pastes and copied results, each up to 64 KiB, in [Chrome session memory](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session). It starts on. Direct pastes in Mask mode skip history. Switching to Mask after a paste does not erase earlier clips. Forget individual entries, clear all or turn off history in Settings.
+- **History** remembers up to eight distinct successful JSON or HashMap pastes and copied results, each up to 64 KiB, in [Chrome session memory](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session). Selecting a pasted map reopens the converter. History starts on. Direct pastes in Mask mode skip history. Switching to Mask after a paste does not erase earlier clips. Forget individual entries, clear all or turn off history in Settings.
 - Session history clears on extension reload, update or browser restart. History and paste on open are disabled in Incognito. Clearing extension history leaves the system clipboard and downloaded files alone.
 - Settings and update status stay in local extension storage. The extension uses no analytics, content scripts or site access. JSON and clipboard text stay on the device. The optional helper contacts GitHub for releases.
 

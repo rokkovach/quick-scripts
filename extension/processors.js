@@ -64,6 +64,107 @@ function keepNumber(key, value, context) {
     ? JSON.rawJSON(context.source) : value;
 }
 
+// Map.toString() omits string delimiters and type information. Treat only
+// canonical JSON literals as scalars. Double quotes explicitly request a string.
+const MAP_LITERAL = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/;
+
+function hashMapToJSON(text, indent) {
+  const unit = indent === "\t" ? indent : " ".repeat(indent);
+  let pos = 0;
+  const chunks = [];
+  const parts = [];
+  let size = 0;
+
+  // Emit incrementally to keep key order and numeric spelling without building
+  // a second object tree. The worker also enforces the final UTF-8 byte limit.
+  function write(part) {
+    size += part.length;
+    if (size > 32 * 1024 * 1024) throw new Error("Result exceeds 32 MiB. Try a smaller input.");
+    parts.push(part);
+    if (parts.length >= 4096) {
+      chunks.push(parts.join(""));
+      parts.length = 0;
+    }
+  }
+
+  function fail(reason) {
+    throw new Error("Invalid HashMap at character " + (pos + 1) + ". " + reason);
+  }
+
+  function skipSpace() {
+    while (pos < text.length && /\s/.test(text[pos])) pos++;
+  }
+
+  function quoted() {
+    const end = stringEnd(text, pos);
+    if (end === text.length) fail("Missing closing double quote.");
+    const raw = text.slice(pos, end + 1);
+    pos = end + 1;
+    try { return JSON.parse(raw); }
+    catch { fail("Check the escapes inside the quoted string."); }
+  }
+
+  function bare(key) {
+    const start = pos;
+    while (pos < text.length && !",{}[]".includes(text[pos]) && !(key && text[pos] === "=")) pos++;
+    return text.slice(start, pos).trimEnd();
+  }
+
+  function container(depth, pad) {
+    if (depth > 256) fail("Input exceeds 256 levels of nesting.");
+    const open = text[pos++];
+    const close = open === "{" ? "}" : "]";
+    const keys = open === "{" ? new Set() : null;
+    const inner = pad + unit;
+    write(open);
+    skipSpace();
+    if (text[pos] !== close) {
+      while (true) {
+        write("\n" + inner);
+        if (keys) {
+          const quotedKey = text[pos] === '"';
+          const key = quotedKey ? quoted() : bare(true);
+          skipSpace();
+          if ((!quotedKey && !key) || text[pos] !== "=") {
+            fail("Expected key=value. Put text containing commas in double quotes.");
+          }
+          if (keys.has(key)) fail("Duplicate key in the same map.");
+          keys.add(key);
+          write(JSON.stringify(key) + ": ");
+          pos++;
+          skipSpace();
+        }
+        if (text[pos] === "{" || text[pos] === "[") {
+          container(depth + 1, inner);
+        } else if (text[pos] === '"') {
+          write(JSON.stringify(quoted()));
+        } else {
+          const token = bare(false);
+          if (!keys && !token) fail('Expected a list item. Use "" for an empty string.');
+          write(MAP_LITERAL.test(token) ? token : JSON.stringify(token));
+        }
+        skipSpace();
+        if (text[pos] === close) break;
+        if (text[pos] !== ",") fail("Expected a comma or " + close + ".");
+        write(",");
+        pos++;
+        skipSpace();
+      }
+      write("\n" + pad);
+    }
+    pos++;
+    write(close);
+  }
+
+  skipSpace();
+  if (text[pos] !== "{") fail("Start with a Java map such as {name=Ada, id=1}.");
+  container(1, "");
+  skipSpace();
+  if (pos !== text.length) fail("Unexpected text after the map.");
+  chunks.push(parts.join(""));
+  return chunks.join("");
+}
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value) && !JSON.isRawJSON(value);
 }
@@ -160,10 +261,13 @@ function rolesCsv(data) {
 }
 
 export function transform(text, mode, seed, indent = 2) {
-  if (typeof text !== "string" || !text.trim()) throw new Error("Paste JSON or open a JSON file.");
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error(mode === "hashmap" ? "Paste a Java HashMap or open a text file." : "Paste JSON or open a JSON file.");
+  }
   if (indent !== 2 && indent !== 4 && indent !== "\t") {
     throw new Error("Choose two spaces, four spaces or a tab for indentation.");
   }
+  if (mode === "hashmap") return hashMapToJSON(text, indent);
   const pretty = ["format", "anonymize", "user-fields", "names"].includes(mode);
   const data = parse(text.replace(/^\uFEFF/, ""), pretty ? indent : 0);
   switch (mode) {

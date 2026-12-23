@@ -7,6 +7,7 @@ const output = el("output");
 const copy = el("copy-result");
 const download = el("download");
 const extras = el("extras");
+const convertMap = el("convert-map");
 const preferences = el("preferences");
 const access = { permissions: ["clipboardRead"] };
 const incognito = chrome.extension.inIncognitoContext;
@@ -18,6 +19,7 @@ const hints = {
   minify: "Compact JSON will appear here",
   csv: "Use an object or array of objects",
   anonymize: "Masked JSON will appear here",
+  hashmap: "{name=Ada, active=true}",
   names: "Use an array with name fields",
   "user-fields": "Use a result array of users",
   "user-roles-csv": "Use a result array with userRoles",
@@ -122,6 +124,8 @@ function processText(text, { auto = false, paste = false, delay = 0, name = "" }
   if (working || !text) releaseWorker();
   result = "";
   copy.disabled = download.disabled = true;
+  convertMap.hidden = true;
+  convertMap.onclick = null;
   el("metrics").textContent = "";
   showText("");
   filename = name;
@@ -145,6 +149,16 @@ function processText(text, { auto = false, paste = false, delay = 0, name = "" }
       if (auto) displayInput(text);
       el("input-size").textContent = sizeLabel(data.inputBytes) + (input.readOnly ? " · preview" : "");
       if (data.error) {
+        // Offer an explicit conversion for pasted maps. Keep Format strict and
+        // never reinterpret text read automatically from the clipboard.
+        if (mode === "format" && data.error.startsWith("Invalid JSON") &&
+            /^\s*\{[^{}[\],:=]+=/.test(text.slice(0, 512))) {
+          el("metrics").textContent = "Looks like a Java HashMap";
+          el("placeholder").hidden = true;
+          convertMap.hidden = false;
+          convertMap.onclick = () => chooseTool("hashmap", text, { paste, name });
+          return;
+        }
         el("metrics").textContent = "Check input";
         showText(data.error, true);
         return;
@@ -156,7 +170,8 @@ function processText(text, { auto = false, paste = false, delay = 0, name = "" }
       el("metrics").textContent = (clipped ? "Preview · " : "") + sizeLabel(data.bytes) + " · " + time;
       copy.disabled = download.disabled = false;
       if (paste && mode !== "anonymize" && el("remember").checked) {
-        rememberClip(text, "Pasted JSON")?.catch(() => notice("Could not save this paste to history."));
+        const kind = mode === "hashmap" ? "Pasted HashMap" : "Pasted JSON";
+        rememberClip(text, kind)?.catch(() => notice("Could not save this paste to history."));
       }
     };
     worker.onerror = () => {
@@ -222,14 +237,18 @@ splitter.onlostpointercapture = () => {
   chrome.storage.local.set({ layout });
 };
 
-function chooseTool(tool) {
+function chooseTool(tool, text = source, options = { name: filename }) {
   mode = tool;
   const buttons = document.querySelectorAll("[data-tool]");
   for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.tool === tool);
   const other = extras.querySelector('[aria-pressed="true"]');
   el("more").setAttribute("aria-pressed", !!other);
-  el("more").querySelector("span").textContent = other?.textContent || "More";
+  el("more").querySelector("span").textContent = other?.dataset.label || other?.textContent || "More";
   extras.hidePopover();
+  const map = tool === "hashmap";
+  el("drop-title").textContent = map ? "Drop a Java HashMap here" : "Drop JSON here";
+  el("input-label").textContent = map ? "HashMap" : "Input";
+  input.setAttribute("aria-label", map ? "Java HashMap input" : "JSON input");
   el("mask-tools").hidden = mode !== "anonymize";
   el("format").textContent = mode.endsWith("csv") ? "CSV" : "JSON";
   el("placeholder").textContent = hints[tool];
@@ -237,8 +256,8 @@ function chooseTool(tool) {
   el("hint").hidden = specialized;
   el("shape").hidden = !specialized;
   el("shape").textContent = hints[tool];
-  processText(source, { name: filename });
-  if (!source) input.focus();
+  processText(text, options);
+  if (!text) input.focus();
 }
 
 for (const button of document.querySelectorAll("[data-tool]")) {
@@ -265,9 +284,9 @@ async function readFile(file) {
   const ticket = revision;
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-    if (ticket === revision) processText(text, { name: file.name.replace(/\.json$/i, "") });
+    if (ticket === revision) processText(text, { name: file.name.replace(/\.(?:json|txt|log|map)$/i, "") });
   } catch {
-    notice("Could not read the file. Choose a UTF-8 JSON file.");
+    notice("Could not read the file. Choose a UTF-8 text file.");
   }
 }
 
@@ -355,8 +374,8 @@ async function renderHistory() {
   el("clear-history").disabled = !entries.length;
   el("history-note").textContent = incognito ? "History is off in Incognito." :
     !el("remember").checked ? "Turn on recent clips in Settings to use history." :
-    entries.length ? "Select JSON to reuse it, or copy a clip. History clears when Chrome restarts." :
-    "Paste JSON or copy a result to keep it here for this session. Clips over 64 KiB are skipped.";
+    entries.length ? "Select JSON or a HashMap to reuse it. History clears when Chrome restarts." :
+    "Paste JSON or a HashMap, or copy a result. Clips over 64 KiB are skipped.";
   for (const { text, kind } of entries) {
     const row = document.createElement("div");
     row.className = "clip";
@@ -375,6 +394,8 @@ async function renderHistory() {
     restore.onclick = () => {
       if (kind.endsWith("CSV")) return recopy.click();
       el("history-panel").close();
+      if (kind === "Pasted HashMap") return chooseTool("hashmap", text, {});
+      if (mode === "hashmap") return chooseTool("format", text, {});
       processText(text);
     };
     const remove = document.createElement("button");

@@ -100,6 +100,7 @@
   </header>
   <main>
     <div id="extras" popover>
+      <button data-tool="hashmap" data-label="HashMap" title="Convert Java Map.toString() output to JSON">HashMap to JSON</button>
       <button data-tool="names">Collect names</button>
       <button data-tool="user-fields">User fields</button>
       <button data-tool="user-roles-csv">User roles CSV</button>
@@ -111,11 +112,11 @@
     <div id="workspace">
       <section id="source">
         <div class="bar">
-          <h2><label for="input">Input</label></h2>
+          <h2><label for="input" id="input-label">Input</label></h2>
           <span class="meta" id="input-size"></span>
           <button id="paste" title="Read clipboard text">Paste</button>
           <button id="open">Open file</button>
-          <input id="file" type="file" accept=".json,application/json,text/plain" hidden>
+          <input id="file" type="file" accept=".json,.txt,.log,.map,application/json,text/plain" hidden>
           <button id="clear" hidden title="Clear input and output" aria-label="Clear input and output"><svg><use href="#x"/></svg></button>
         </div>
         <textarea id="input" aria-label="JSON input" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus></textarea>
@@ -124,7 +125,7 @@
           <svg viewBox="0 0 480 540" preserveAspectRatio="none"><use href="#near-strip"/></svg>
         </div>
         <div id="welcome" class="empty-only">
-          <strong>Drop JSON here</strong>
+          <strong id="drop-title">Drop JSON here</strong>
           <span id="shape" hidden></span>
           <span id="hint">Type or paste with <kbd id="paste-mod">⌘</kbd> <kbd>V</kbd></span>
         </div>
@@ -137,6 +138,7 @@
           <span class="meta" id="metrics" role="status"></span>
         </div>
         <div id="placeholder">Formatted JSON will appear here</div>
+        <button id="convert-map" class="primary" hidden>Convert HashMap to JSON</button>
         <pre id="output" tabindex="0" aria-label="Output preview" hidden></pre>
       </section>
     </div>
