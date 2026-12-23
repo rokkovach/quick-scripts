@@ -137,7 +137,10 @@ async function exercise(browser) {
   assert.equal(await visibleColumns(), 20);
   assert.equal(await page.textContent("#rain-speed-value"), "0.6×");
   assert.equal(await page.textContent("#rain-density-value"), "40%");
+  // The Mac update check disables its button, which drops focus to the body.
+  await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Escape");
+  await page.waitForSelector("#preferences", { state: "hidden" });
   await waitForRate(0.6);
   await reopen();
   await waitForRate(0.6);

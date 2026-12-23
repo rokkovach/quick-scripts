@@ -7,6 +7,7 @@ const output = el("output");
 const copy = el("copy-result");
 const download = el("download");
 const extras = el("extras");
+const preferences = el("preferences");
 const access = { permissions: ["clipboardRead"] };
 const incognito = chrome.extension.inIncognitoContext;
 const MiB = 1024 ** 2;
@@ -336,7 +337,10 @@ if (!navigator.platform.startsWith("Mac")) {
   el("paste-mod").textContent = "Ctrl";
 }
 document.onkeydown = event => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !document.querySelector("dialog[open]")) {
+  if (event.key === "Escape" && preferences.open) {
+    event.preventDefault();
+    preferences.close();
+  } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !document.querySelector("dialog[open]")) {
     event.preventDefault();
     copy.click();
   }
@@ -391,7 +395,6 @@ el("remember").onchange = async event => {
   const remember = event.target.checked;
   await Promise.all([chrome.storage.local.set({ remember }), remember || forgetClip()]);
 };
-const preferences = el("preferences");
 const speed = el("rain-speed");
 const density = el("rain-density");
 // Start on opposite sides, with the first distant column inside the preview.
@@ -453,9 +456,6 @@ speed.oninput = applySpeed;
 density.oninput = applyDensity;
 speed.onchange = density.onchange = saveRain;
 el("reset-rain").onclick = () => { setRain(); saveRain(); };
-preferences.onkeydown = event => {
-  if (event.key === "Escape") preferences.close();
-};
 preferences.onclose = () => el("settings").focus();
 el("settings").onclick = async () => {
   el("revoke").hidden = !await chrome.permissions.contains(access);
