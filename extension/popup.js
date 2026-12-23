@@ -28,7 +28,7 @@ let filename = "";
 let worker, timer, idleTimer, noticeTimer;
 let working = false;
 let revision = 0;
-const defaults = { density: "standard", indent: 2, split: 40, scene: "terrain" };
+const defaults = { density: "standard", indent: 2, split: 40 };
 let layout = { ...defaults };
 
 function sizeLabel(bytes) {
@@ -178,10 +178,9 @@ function setSplit(percent) {
 }
 
 function updateLayout(next, save = true) {
-  const changeIndent = layout.indent !== next.indent;
-  layout = { ...defaults, ...next };
-  if (!["terrain", "globe", "cube"].includes(layout.scene)) layout.scene = defaults.scene;
-  el("scene").setAttribute("href", "#scene-" + layout.scene);
+  const { density, indent, split } = { ...defaults, ...next };
+  const changeIndent = layout.indent !== indent;
+  layout = { density, indent, split };
   document.documentElement.dataset.density = layout.density;
   setSplit(layout.split);
   for (const option of document.querySelectorAll(".options input")) {
@@ -235,7 +234,6 @@ function chooseTool(tool) {
   el("format").textContent = mode.endsWith("csv") ? "CSV" : "JSON";
   el("placeholder").textContent = hints[tool];
   const specialized = !!other || tool === "csv";
-  el("welcome").querySelector("strong").textContent = specialized ? "Drop JSON here" : "Drop a JSON file here";
   el("hint").hidden = specialized;
   el("shape").hidden = !specialized;
   el("shape").textContent = hints[tool];

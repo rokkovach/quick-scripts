@@ -39,16 +39,15 @@ async function exercise(browser) {
     const layout = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const source = box("#source");
-      const art = box("#projection");
       const prompt = box("#welcome");
       const paste = box("#paste");
       const open = box("#open");
       const nav = document.querySelector("nav");
       return {
         fits: nav.scrollWidth <= nav.clientWidth && document.body.offsetHeight <= 600,
-        spaced: art.top > source.top && prompt.bottom < paste.top && paste.bottom < source.bottom,
-        aligned: paste.width === open.width && paste.right < open.left && paste.top === open.top,
-        clickable: document.elementFromPoint(art.x + art.width / 2, art.y + art.height / 2)?.id === "input",
+        spaced: prompt.top > source.top && prompt.bottom < paste.top && paste.bottom < source.bottom,
+        aligned: paste.right < open.left && paste.top === open.top && paste.height === open.height,
+        clickable: document.elementFromPoint(prompt.x + prompt.width / 2, prompt.y + prompt.height / 2)?.id === "input",
       };
     });
     assert.deepEqual(layout, { fits: true, spaced: true, aligned: true, clickable: true });
@@ -65,20 +64,32 @@ async function exercise(browser) {
   await page.waitForSelector("#input");
   assert.equal(await page.evaluate(() => window.reads), 0);
   assert.equal(page.workers().length, 0);
-  await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 3500 });
+  const rainStates = () => page.locator("#rain").evaluate(rain =>
+    rain.getAnimations({ subtree: true }).map(animation => animation.playState));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.deepEqual(await rainStates(), ["running", "running"]);
+  const position = await page.locator("#rain svg").last().evaluate(svg => svg.getBoundingClientRect().top);
+  await page.waitForFunction(y => document.querySelector("#rain svg:last-child").getBoundingClientRect().top !== y, position);
+  await click("#layout");
+  assert.deepEqual(await rainStates(), ["paused", "paused"]);
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await rainStates(), ["running", "running"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await rainStates(), []);
   await checkDropTarget();
-  assert.equal(await page.getAttribute("#scene", "href"), "#scene-terrain");
+  await page.locator("#input").focus();
+  await page.mouse.move(0, 0);
   await shot("empty");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await click("#example");
   await ready();
   assert.ok(await page.isHidden("#rain"));
-  assert.ok(await page.isHidden("#projection"));
+  assert.deepEqual(await rainStates(), []);
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
   await click("#layout");
   await shot("layout");
   await click('[name="density"][value="compact"]');
-  await click('[name="scene"][value="globe"]');
   await click('[name="indent"][value="4"]');
   await ready();
   assert.match(await output(), /^\[\n    \{/);
@@ -98,15 +109,11 @@ async function exercise(browser) {
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
-  assert.equal(await page.getAttribute("#scene", "href"), "#scene-globe");
-  assert.ok(await page.isChecked('[name="scene"][value="globe"]'));
   await shot("compact-start");
   await click("#layout");
   assert.ok(await page.locator("#layout-panel").evaluate(panel =>
     panel.getBoundingClientRect().bottom <= document.body.offsetHeight && panel.scrollHeight <= panel.clientHeight));
-  await click('[name="scene"][value="cube"]');
   await page.keyboard.press("Escape");
-  assert.equal(await page.getAttribute("#scene", "href"), "#scene-cube");
   assert.equal(page.workers().length, 0);
   await click('[data-tool="csv"]');
   await checkDropTarget();
@@ -136,7 +143,6 @@ async function exercise(browser) {
   await ready();
   await click("#layout");
   await click("#reset-layout");
-  assert.equal(await page.getAttribute("#scene", "href"), "#scene-terrain");
   await page.keyboard.press("Escape");
   await ready();
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "40");
