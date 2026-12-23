@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Quick Scripts",
   "description": "Format, mask and convert JSON from your clipboard or files. Copy results, download CSV and reuse recent clips locally.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "minimum_chrome_version": "120",
   "incognito": "split",
   "permissions": ["storage"],

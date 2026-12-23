@@ -40,7 +40,7 @@ This version needs no Python and has no background process. For updates, replace
 
 Open the popup with the toolbar icon or **Alt+Shift+J** (**Option+Shift+J** on Mac). Change conflicting shortcuts at `chrome://extensions/shortcuts`. Paste with **Ctrl+V** or **⌘V**, use **Paste**, drop a file, or choose **Try example**. Results update as you edit. Press **Ctrl+Enter** or **⌘Enter** to copy, or download a new file. Closing the popup discards the editor.
 
-The Terminal ’99 theme shows falling code on the drop screen for under two seconds. It stays still when reduced motion is enabled and disappears as soon as you enter data.
+The Terminal ’99 theme opens on a wireframe landscape. Choose **Terrain**, **Globe** or **Cube** under **Layout → Start screen**. The falling code settles in under two seconds and stays still with reduced motion enabled. The artwork disappears as soon as you enter data.
 
 **Adjust the layout** with the split-panel icon beside History. Select Compact, Default or Roomy spacing. Set JSON indentation to two spaces, four spaces or tabs. Drag the divider to give either editor more room, or focus it and use the arrow keys. Double-click the divider to restore its original position. Preferences are saved on this device.
 

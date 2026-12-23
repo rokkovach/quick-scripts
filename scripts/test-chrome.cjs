@@ -39,7 +39,7 @@ async function exercise(browser) {
     const layout = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const source = box("#source");
-      const art = box("#terminal");
+      const art = box("#projection");
       const prompt = box("#welcome");
       const paste = box("#paste");
       const open = box("#open");
@@ -67,15 +67,18 @@ async function exercise(browser) {
   assert.equal(page.workers().length, 0);
   await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 3500 });
   await checkDropTarget();
+  assert.equal(await page.getAttribute("#scene", "href"), "#scene-terrain");
   await shot("empty");
   await click("#example");
   await ready();
   assert.ok(await page.isHidden("#rain"));
+  assert.ok(await page.isHidden("#projection"));
   assert.equal(JSON.parse(await output())[0].name, "Ada");
   await shot("format");
   await click("#layout");
   await shot("layout");
   await click('[name="density"][value="compact"]');
+  await click('[name="scene"][value="globe"]');
   await click('[name="indent"][value="4"]');
   await ready();
   assert.match(await output(), /^\[\n    \{/);
@@ -95,7 +98,16 @@ async function exercise(browser) {
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "30");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+  assert.equal(await page.getAttribute("#scene", "href"), "#scene-globe");
+  assert.ok(await page.isChecked('[name="scene"][value="globe"]'));
   await shot("compact-start");
+  await click("#layout");
+  assert.ok(await page.locator("#layout-panel").evaluate(panel =>
+    panel.getBoundingClientRect().bottom <= document.body.offsetHeight && panel.scrollHeight <= panel.clientHeight));
+  await click('[name="scene"][value="cube"]');
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getAttribute("#scene", "href"), "#scene-cube");
+  assert.equal(page.workers().length, 0);
   await click('[data-tool="csv"]');
   await checkDropTarget();
   await shot("compact-csv");
@@ -124,6 +136,7 @@ async function exercise(browser) {
   await ready();
   await click("#layout");
   await click("#reset-layout");
+  assert.equal(await page.getAttribute("#scene", "href"), "#scene-terrain");
   await page.keyboard.press("Escape");
   await ready();
   assert.equal(await page.getAttribute("#split", "aria-valuenow"), "40");

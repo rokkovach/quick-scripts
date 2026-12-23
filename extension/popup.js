@@ -28,7 +28,7 @@ let filename = "";
 let worker, timer, idleTimer, noticeTimer;
 let working = false;
 let revision = 0;
-const defaults = { density: "standard", indent: 2, split: 40 };
+const defaults = { density: "standard", indent: 2, split: 40, scene: "terrain" };
 let layout = { ...defaults };
 
 function sizeLabel(bytes) {
@@ -179,7 +179,9 @@ function setSplit(percent) {
 
 function updateLayout(next, save = true) {
   const changeIndent = layout.indent !== next.indent;
-  layout = { ...next };
+  layout = { ...defaults, ...next };
+  if (!["terrain", "globe", "cube"].includes(layout.scene)) layout.scene = defaults.scene;
+  el("scene").setAttribute("href", "#scene-" + layout.scene);
   document.documentElement.dataset.density = layout.density;
   setSplit(layout.split);
   for (const option of document.querySelectorAll(".options input")) {
@@ -193,7 +195,7 @@ function updateLayout(next, save = true) {
 }
 
 el("layout-panel").onchange = ({ target }) => {
-  const value = target.name === "density" ? target.value :
+  const value = target.name !== "indent" ? target.value :
     target.value === "tab" ? "\t" : Number(target.value);
   updateLayout({ ...layout, [target.name]: value });
 };
